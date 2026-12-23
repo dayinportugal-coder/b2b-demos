@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>European Wholesale & Private-Label Price Calculator — Interactive Demo for Numerica</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #b45309; --accent-soft: #fffbeb; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">NM</div>
+    <span>Numerica</span>
+    <span class="badge accent">EXW Hoofddorp · 1000g Bags</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>European Wholesale & Private-Label Price Calculator</h1>
+      <p>Instant fixed-volume EUR pricing for HoReCa (from 5 kg/week) and European private-label buyers — eliminating manual price-list email requests.</p>
+    </div>
+  </div>
+  
+  <div class="grid-main">
+    <div class="card">
+      <h2>Configure European Wholesale Order</h2>
+      <div class="field"><label>Weekly Volume (1000g bags / kg per week) <span id="vNumKg"></span></label><input type="range" id="sNumKg" min="5" max="200" step="5" value="25"></div>
+      <div class="grid-2">
+        <div class="field"><label>Roast Profile</label>
+          <select id="numRoast" style="width:100%;">
+            <option value="13.8">Classic Italian Espresso Blend (80/20)</option>
+            <option value="15.4">100% Arabica Signature Espresso</option>
+            <option value="16.9">Single-Origin Specialty HoReCa</option>
+          </select>
+        </div>
+        <div class="field"><label>Packaging Mode</label>
+          <select id="numLabel" style="width:100%;">
+            <option value="0">Numerica Standard 1000g Bag</option>
+            <option value="0.65">Private Label (Custom Sticker/Bag, +€0.65/kg)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Destination Region (Delivery Estimate from Hoofddorp)</label>
+        <select id="numRegion" style="width:100%;">
+          <option value="0">Ex Works (EXW) Hoofddorp Warehouse Pickup — €0</option>
+          <option value="35">Benelux Weekly Courier — €35/shipment</option>
+          <option value="65">Germany / France Pallet/Parcel — €65/shipment</option>
+          <option value="95">Scandinavia / Spain / UK — €95/shipment</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Fixed Volume Pricing (EUR) <span class="badge ok">Producer-Direct</span></h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><div class="kpi-label">Net Price / kg (EXW)</div><div class="kpi-value" id="numUnit"></div></div>
+        <div><div class="kpi-label">Monthly Spend (4 wks)</div><div class="kpi-value" id="numMonth"></div></div>
+      </div>
+      <div class="summary-box" id="numSummary"></div>
+      <button class="btn primary" id="btnNumCopy" style="width:100%; margin-top:12px;">Copy EXW Hoofddorp Quote Summary</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Numerica</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+let numTxt = "";
+function calcNum() {
+  const kg = +document.getElementById('sNumKg').value;
+  document.getElementById('vNumKg').textContent = kg + ' kg/week (' + (kg*4) + ' kg/mo)';
+  const base = +document.getElementById('numRoast').value;
+  const labelAdd = +document.getElementById('numLabel').value;
+  const ship = +document.getElementById('numRegion').value;
+  const volDisc = kg >= 100 ? 0.14 : kg >= 50 ? 0.10 : kg >= 20 ? 0.05 : 0;
+  const unit = (base * (1 - volDisc)) + labelAdd;
+  const weekly = unit * kg + ship;
+  const monthly = weekly * 4;
+  document.getElementById('numUnit').textContent = fmtEur(unit, 2);
+  document.getElementById('numMonth').textContent = fmtEur(monthly);
+  const roastName = document.getElementById('numRoast').selectedOptions[0].text;
+  const pkgName = document.getElementById('numLabel').selectedOptions[0].text;
+  const regName = document.getElementById('numRegion').selectedOptions[0].text;
+  numTxt = `Numerica Wholesale Price Estimate (EUR excl. VAT):\n• Blend: ${roastName}\n• Packaging: ${pkgName}\n• Volume: ${kg} kg/week (${kg*4} kg/month) → ${fmtEur(unit,2)}/kg (${Math.round(volDisc*100)}% volume discount)\n• Logistics: ${regName}\n• Estimated Monthly Total: ${fmtEur(monthly)}`;
+  document.getElementById('numSummary').textContent = numTxt;
+}
+['sNumKg','numRoast','numLabel','numRegion'].forEach(id => document.getElementById(id).oninput = calcNum);
+document.getElementById('btnNumCopy').onclick = () => copyText(numTxt, 'EXW quote summary copied');
+calcNum();
+</script>
+</body>
+</html>

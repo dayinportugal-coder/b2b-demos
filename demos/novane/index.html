@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V1 Software & AI Sprint Quote Builder — Interactive Demo for Novane</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #111827; --accent-soft: #f1f5f9; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">NV</div>
+    <span>Novane</span>
+    <span class="badge accent">V1 in 2–4 Weeks · 4h Quote SLA</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>V1 Software & AI Sprint Quote Builder</h1>
+      <p>Structure incoming Brussels & EU SME software/AI enquiries into fixed-scope V1 sprints, code-ownership milestones, and clear EUR estimates within your 4-business-hour reply SLA.</p>
+    </div>
+  </div>
+  
+  <div class="grid-main">
+    <div class="card">
+      <h2>Configure V1 Scope Modules</h2>
+      <div id="nvModules"></div>
+      <div class="field" style="margin-top:14px;">
+        <label>External Integrations (ERP / CRM / APIs) <span id="vInt"></span></label>
+        <input type="range" id="sInt" min="0" max="5" step="1" value="2">
+      </div>
+    </div>
+    <div class="card">
+      <h2>4-Hour Quote Output <span class="badge ok">Client Owns Code</span></h2>
+      <div class="kpi-label">Fixed-Price V1 Estimate</div>
+      <div class="kpi-value" id="nvPrice"></div>
+      <div class="kpi-sub" id="nvTimeline" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="nvSummary"></div>
+      <button class="btn primary" id="btnNvCopy" style="width:100%; margin-top:12px;">Copy 4-Hour Quote Email Block</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Novane</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const NV = [
+  { name: 'Core Web Application & Role-Based Auth', price: 4800, days: 6, on: true },
+  { name: 'Back-Office Operations / ERP-CRM Dashboard', price: 3200, days: 4, on: true },
+  { name: 'AI Document / Workflow Automation Agent', price: 2900, days: 4, on: true },
+  { name: 'Client Portal & Automated PDF/CSV Reporting', price: 1800, days: 3, on: false },
+  { name: 'Data Migration & Legacy Sheet Import', price: 1200, days: 2, on: false }
+];
+let nvTxt = "";
+function renderNv() {
+  const ints = +document.getElementById('sInt').value;
+  document.getElementById('vInt').textContent = ints + ' integration(s)';
+  let price = ints * 950, days = ints * 1.5;
+  const active = [];
+  NV.forEach(m => { if (m.on) { price += m.price; days += m.days; active.push(m.name); } });
+  const weeks = Math.max(2, Math.ceil(days / 5));
+  document.getElementById('nvPrice').textContent = fmtEur(price);
+  document.getElementById('nvTimeline').textContent = `Usable V1 delivery: ${weeks} weeks · 7-day guarantee · 2 months free support`;
+  nvTxt = `V1 Project Proposal (EUR excl. VAT):\n• Fixed V1 Estimate: ${fmtEur(price)} (${weeks} weeks to usable V1)\n• External API/ERP integrations: ${ints}\n• Terms: 100% code ownership, 7-day money-back guarantee, 2 months post-launch support.\n• Included modules:\n  - ${active.join('\n  - ')}`;
+  document.getElementById('nvSummary').textContent = nvTxt;
+}
+function drawNv() {
+  document.getElementById('nvModules').innerHTML = NV.map((m, i) => `
+    <div class="toggle-item ${m.on?'active':''}" data-i="${i}">
+      <div><strong>${m.name}</strong><div style="font-size:12px;color:var(--muted);">${fmtEur(m.price)} · ~${m.days} dev days</div></div>
+      <span class="badge ${m.on?'ok':''}">${m.on?'Selected':'Add'}</span>
+    </div>`).join('');
+  document.querySelectorAll('#nvModules .toggle-item').forEach(el => {
+    el.onclick = () => { NV[+el.dataset.i].on = !NV[+el.dataset.i].on; drawNv(); renderNv(); };
+  });
+}
+document.getElementById('sInt').oninput = renderNv;
+document.getElementById('btnNvCopy').onclick = () => copyText(nvTxt, 'V1 quote block copied');
+drawNv(); renderNv();
+</script>
+</body>
+</html>

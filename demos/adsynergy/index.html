@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DTC Contribution Margin (Deckungsbeitrag) Dashboard — Interactive Demo for AdSynergy</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #0f766e; --accent-soft: #f0fdfa; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">AS</div>
+    <span>AdSynergy</span>
+    <span class="badge accent">Deckungsbeitrag > ROAS</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>DTC Contribution Margin (Deckungsbeitrag) Dashboard</h1>
+      <p>Steer Meta Ads, Google Ads, and Shopify DTC brands by true post-COGS, post-return contribution margin instead of vanity platform ROAS.</p>
+    </div>
+  </div>
+  
+  <div class="grid-main">
+    <div class="card">
+      <h2>Unit Economics & Channel Inputs <span class="badge">Live Simulation</span></h2>
+      <div class="field"><label>Monthly Gross Shopify Revenue <span id="vRev"></span></label><input type="range" id="sRev" min="40000" max="350000" step="5000" value="145000"></div>
+      <div class="field"><label>Blended Ad Spend (Meta + Google) <span id="vSpend"></span></label><input type="range" id="sSpend" min="8000" max="110000" step="1000" value="34000"></div>
+      <div class="field"><label>COGS % of Net Revenue <span id="vCogs"></span></label><input type="range" id="sCogs" min="15" max="55" step="1" value="28"></div>
+      <div class="field"><label>Return Rate % (DACH DTC) <span id="vRet"></span></label><input type="range" id="sRet" min="2" max="35" step="1" value="14"></div>
+      <div class="field"><label>Shipping + Payment Fees % <span id="vShip"></span></label><input type="range" id="sShip" min="4" max="18" step="1" value="9"></div>
+    </div>
+    <div class="card">
+      <h2>P&amp;L Waterfall (Monthly) <span class="badge ok">CM3 / DB3 View</span></h2>
+      <table>
+        <thead><tr><th>Line Item</th><th class="num">EUR (€)</th><th class="num">% of Gross</th></tr></thead>
+        <tbody id="wfBody"></tbody>
+      </table>
+      <div style="margin-top:14px; display:flex; gap:8px;">
+        <button class="btn primary" id="btnCopyCm" style="width:100%;">Copy 24h Audit Summary</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid-4" id="cmKpis"></div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>AdSynergy</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+let auditText = "";
+function calc() {
+  const gross = +document.getElementById('sRev').value;
+  const spend = +document.getElementById('sSpend').value;
+  const cogsP = +document.getElementById('sCogs').value;
+  const retP = +document.getElementById('sRet').value;
+  const shipP = +document.getElementById('sShip').value;
+  document.getElementById('vRev').textContent = fmtEur(gross);
+  document.getElementById('vSpend').textContent = fmtEur(spend);
+  document.getElementById('vCogs').textContent = cogsP + '%';
+  document.getElementById('vRet').textContent = retP + '%';
+  document.getElementById('vShip').textContent = shipP + '%';
+
+  const returns = gross * (retP / 100);
+  const netRev = gross - returns;
+  const cogs = netRev * (cogsP / 100);
+  const ship = netRev * (shipP / 100);
+  const cm2 = netRev - cogs - ship;
+  const cm3 = cm2 - spend;
+  const rawRoas = gross / spend;
+  const breakEvenRoas = gross / Math.max(1, cm2);
+  const cm3Pct = (cm3 / netRev) * 100;
+
+  document.getElementById('cmKpis').innerHTML = `
+    <div class="card"><div class="kpi-label">Platform ROAS (Gross)</div><div class="kpi-value">${rawRoas.toFixed(2)}×</div><div class="kpi-sub">Vanity metric before returns</div></div>
+    <div class="card"><div class="kpi-label">Break-Even ROAS</div><div class="kpi-value">${breakEvenRoas.toFixed(2)}×</div><div class="kpi-sub">Minimum to cover COGS+Ship</div></div>
+    <div class="card"><div class="kpi-label">Contribution Margin (DB3)</div><div class="kpi-value" style="color:${cm3>=0?'var(--success)':'var(--danger)'}">${fmtEur(cm3)}</div><div class="kpi-sub ${cm3>=0?'up':'down'}">${cm3Pct.toFixed(1)}% of Net Revenue</div></div>
+    <div class="card"><div class="kpi-label">Net Profit Margin Headroom</div><div class="kpi-value">${rawRoas > breakEvenRoas ? 'Scale Ready' : 'Tight'}</div><div class="kpi-sub">${(rawRoas - breakEvenRoas).toFixed(2)}× above break-even</div></div>
+  `;
+  const rows = [
+    ["Gross Revenue", gross, 100],
+    ["Less Returns (" + retP + "%)", -returns, -retP],
+    ["Net Revenue", netRev, (netRev/gross)*100],
+    ["COGS (" + cogsP + "% of Net)", -cogs, -(cogs/gross)*100],
+    ["Shipping & Payment (" + shipP + "%)", -ship, -(ship/gross)*100],
+    ["Pre-Ad Margin (DB2)", cm2, (cm2/gross)*100],
+    ["Meta + Google Ad Spend", -spend, -(spend/gross)*100],
+    ["Contribution Margin (DB3)", cm3, (cm3/gross)*100]
+  ];
+  document.getElementById('wfBody').innerHTML = rows.map((r, i) => `<tr style="${i===7?'font-weight:700;background:var(--accent-soft);':''}"><td>${r[0]}</td><td class="num">${fmtEur(r[1])}</td><td class="num">${r[2].toFixed(1)}%</td></tr>`).join('');
+  auditText = `DTC Margin Audit Summary:\n• Gross Revenue: ${fmtEur(gross)} | Net Revenue (after ${retP}% returns): ${fmtEur(netRev)}\n• Ad Spend: ${fmtEur(spend)} (Gross ROAS ${rawRoas.toFixed(2)}× vs Break-Even ${breakEvenRoas.toFixed(2)}×)\n• True Contribution Margin (DB3): ${fmtEur(cm3)} (${cm3Pct.toFixed(1)}% of Net Revenue)`;
+}
+['sRev','sSpend','sCogs','sRet','sShip'].forEach(id => document.getElementById(id).oninput = calc);
+document.getElementById('btnCopyCm').onclick = () => copyText(auditText, 'Margin audit summary copied');
+calc();
+</script>
+</body>
+</html>

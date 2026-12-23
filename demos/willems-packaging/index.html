@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom B2B Packaging Quote & Spec Estimator — Interactive Demo for Willems Packaging</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #15803d; --accent-soft: #f0fdf4; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">WP</div>
+    <span>Willems Packaging</span>
+    <span class="badge accent">Custom & Sustainable Packaging</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Custom B2B Packaging Quote & Spec Estimator</h1>
+      <p>Instant EUR unit-price and lead-time estimation for custom dimensions, sustainable materials, and B2B volume tiers — reducing manual back-and-forth quote requests.</p>
+    </div>
+  </div>
+  
+  <div class="grid-main">
+    <div class="card">
+      <h2>Packaging Specifications</h2>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field"><label>Packaging Format</label>
+          <select id="wpType" style="width:100%;">
+            <option value="mailer">Custom Corrugated Mailer Box</option>
+            <option value="rigid">Luxury Rigid Presentation Box</option>
+            <option value="sleeve">FSC Kraft Retail Folding Carton</option>
+          </select>
+        </div>
+        <div class="field"><label>Material Grade</label>
+          <select id="wpMat" style="width:100%;">
+            <option value="1.0">FSC Recycled Kraft (Standard)</option>
+            <option value="1.18">FSC White Coated Board (+18%)</option>
+            <option value="1.25">Grass-Paper / Bio-Board (+25%)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field"><label>Print Finish</label>
+          <select id="wpPrint" style="width:100%;">
+            <option value="0">Unprinted (Plain)</option>
+            <option value="0.18">1-Color Flexo Logo (+€0.18/u)</option>
+            <option value="0.42">Full-Color CMYK Inside &amp; Out (+€0.42/u)</option>
+          </select>
+        </div>
+        <div class="field"><label>Box Size Class</label>
+          <select id="wpSize" style="width:100%;">
+            <option value="0.85">Small (up to 200×150×80 mm)</option>
+            <option value="1.0" selected>Medium (up to 320×240×120 mm)</option>
+            <option value="1.35">Large (up to 450×350×180 mm)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Order Quantity (Units) <span id="vQty"></span></label><input type="range" id="sQty" min="500" max="20000" step="500" value="2500"></div>
+    </div>
+    <div class="card">
+      <h2>Instant Tiered Quote <span class="badge ok">Excl. VAT</span></h2>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div><div class="kpi-label">Unit Price</div><div class="kpi-value" id="wpUnit"></div></div>
+        <div><div class="kpi-label">Order Total</div><div class="kpi-value" id="wpTotal"></div></div>
+      </div>
+      <table>
+        <thead><tr><th>Volume Tier</th><th class="num">Unit Price</th><th class="num">Total (EUR)</th><th class="num">Lead Time</th></tr></thead>
+        <tbody id="wpTiers"></tbody>
+      </table>
+      <button class="btn primary" id="btnWpCopy" style="width:100%; margin-top:14px;">Copy Quote Specification</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Willems Packaging</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const BASE = { mailer: 1.45, rigid: 3.10, sleeve: 0.92 };
+let wpSummary = "";
+function tierFactor(q) {
+  if (q >= 10000) return 0.72;
+  if (q >= 5000) return 0.80;
+  if (q >= 2500) return 0.88;
+  if (q >= 1000) return 0.95;
+  return 1.08;
+}
+function calcWp() {
+  const type = document.getElementById('wpType').value;
+  const mat = +document.getElementById('wpMat').value;
+  const print = +document.getElementById('wpPrint').value;
+  const size = +document.getElementById('wpSize').value;
+  const qty = +document.getElementById('sQty').value;
+  document.getElementById('vQty').textContent = qty.toLocaleString('en-IE') + ' units';
+  const unitPrice = (BASE[type] * mat * size + print) * tierFactor(qty);
+  const total = unitPrice * qty;
+  document.getElementById('wpUnit').textContent = fmtEur(unitPrice, 2);
+  document.getElementById('wpTotal').textContent = fmtEur(total);
+  const tiers = [500, 1000, 2500, 5000, 10000];
+  document.getElementById('wpTiers').innerHTML = tiers.map(t => {
+    const u = (BASE[type] * mat * size + print) * tierFactor(t);
+    const active = Math.abs(t - qty) < 250;
+    const lead = t >= 10000 ? '3–4 weeks' : t >= 2500 ? '2–3 weeks' : '10–14 days';
+    return `<tr style="${active?'background:var(--accent-soft);font-weight:600;':''}"><td>${t.toLocaleString('en-IE')} units</td><td class="num">${fmtEur(u,2)}</td><td class="num">${fmtEur(u*t)}</td><td class="num">${lead}</td></tr>`;
+  }).join('');
+  const typeLabel = document.getElementById('wpType').selectedOptions[0].text;
+  const matLabel = document.getElementById('wpMat').selectedOptions[0].text;
+  wpSummary = `Custom Packaging Quote Estimate:\n• Format: ${typeLabel} | Material: ${matLabel}\n• Quantity: ${qty.toLocaleString('en-IE')} units @ ${fmtEur(unitPrice,2)}/unit = ${fmtEur(total)} excl. VAT`;
+}
+['wpType','wpMat','wpPrint','wpSize','sQty'].forEach(id => document.getElementById(id).oninput = calcWp);
+document.getElementById('btnWpCopy').onclick = () => copyText(wpSummary, 'Quote spec copied');
+calcWp();
+</script>
+</body>
+</html>

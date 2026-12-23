@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Sprint & Deliverable Sign-Off Portal — Interactive Demo for Iterates</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #7c3aed; --accent-soft: #f5f3ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">IT</div>
+    <span>Iterates</span>
+    <span class="badge accent">Bespoke Web, Mobile & AI</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Client Sprint & Deliverable Sign-Off Portal</h1>
+      <p>Give Brussels SME clients live visibility into sprint progress, EUR budget burn, and one-click deliverable sign-off — cutting weekly status-call friction.</p>
+    </div>
+  </div>
+  
+  <div class="grid-4" id="itKpis"></div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Active Sprint Deliverables <span class="badge">Click to Approve</span></h2>
+      <table>
+        <thead><tr><th>Deliverable</th><th>Sprint</th><th class="num">Budget</th><th>Status</th><th class="num">Action</th></tr></thead>
+        <tbody id="itRows"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Client Sign-Off Log</h2>
+      <div class="summary-box" id="itLog"></div>
+      <button class="btn primary" id="btnItCopy" style="width:100%; margin-top:12px;">Copy Sprint Status Update</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Iterates</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const DELIVS = [
+  { id: 1, title: "Mobile App Auth & Belgian eID Flow", sprint: "Sprint 1", eur: 4200, status: "Approved" },
+  { id: 2, title: "B2B Admin Portal & Role Permissions", sprint: "Sprint 2", eur: 5600, status: "Approved" },
+  { id: 3, title: "AI Invoice Extraction Pipeline (PDF → ERP)", sprint: "Sprint 3", eur: 4800, status: "Ready for Review" },
+  { id: 4, title: "Staging QA & Production Deployment", sprint: "Sprint 4", eur: 2900, status: "In Progress" }
+];
+const TOTAL_BUDGET = 22000;
+function renderIt() {
+  const approvedEur = DELIVS.filter(d => d.status === 'Approved').reduce((a,b) => a+b.eur, 0);
+  const committedEur = DELIVS.reduce((a,b) => a+b.eur, 0);
+  const approvedCount = DELIVS.filter(d => d.status === 'Approved').length;
+  const pct = Math.round((approvedEur / TOTAL_BUDGET) * 100);
+  document.getElementById('itKpis').innerHTML = `
+    <div class="card"><div class="kpi-label">Total Project Budget</div><div class="kpi-value">${fmtEur(TOTAL_BUDGET)}</div><div class="kpi-sub">Fixed-cap EUR agreement</div></div>
+    <div class="card"><div class="kpi-label">Signed-Off Value</div><div class="kpi-value">${fmtEur(approvedEur)}</div><div class="kpi-sub up">${approvedCount} of ${DELIVS.length} milestones approved</div></div>
+    <div class="card"><div class="kpi-label">Remaining Buffer</div><div class="kpi-value">${fmtEur(TOTAL_BUDGET - committedEur)}</div><div class="kpi-sub">On track within cap</div></div>
+    <div class="card"><div class="kpi-label">Completion</div><div class="kpi-value">${pct}%</div><div class="kpi-sub"><div class="bar-track" style="margin-top:6px;"><div class="bar-fill" style="width:${pct}%"></div></div></div></div>
+  `;
+  document.getElementById('itRows').innerHTML = DELIVS.map((d, idx) => `
+    <tr>
+      <td><strong>${d.title}</strong></td>
+      <td>${d.sprint}</td>
+      <td class="num">${fmtEur(d.eur)}</td>
+      <td><span class="badge ${d.status==='Approved'?'ok':d.status==='Ready for Review'?'warn':'accent'}">${d.status}</span></td>
+      <td class="num"><button class="btn" style="padding:5px 10px;font-size:12px;" data-i="${idx}">${d.status==='Approved'?'Revert':'Sign Off'}</button></td>
+    </tr>`).join('');
+  document.querySelectorAll('#itRows button').forEach(b => {
+    b.onclick = () => {
+      const d = DELIVS[+b.dataset.i];
+      d.status = d.status === 'Approved' ? 'Ready for Review' : 'Approved';
+      renderIt();
+      showToast(`${d.title}: ${d.status}`);
+    };
+  });
+  const logText = `Sprint Status Summary (EUR):\n• Signed off: ${approvedCount}/${DELIVS.length} milestones (${fmtEur(approvedEur)} of ${fmtEur(TOTAL_BUDGET)})\n` + DELIVS.map(d => `• [${d.status}] ${d.sprint}: ${d.title} (${fmtEur(d.eur)})`).join('\n');
+  document.getElementById('itLog').textContent = logText;
+  document.getElementById('btnItCopy').onclick = () => copyText(logText, 'Sprint status copied');
+}
+renderIt();
+</script>
+</body>
+</html>

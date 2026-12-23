@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webshop Cross-Channel Client Report Hub — Interactive Demo for JN Digital</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #1d4ed8; --accent-soft: #eff6ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">JN</div>
+    <span>JN Digital</span>
+    <span class="badge accent">Google Ads + Meta + TikTok</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Webshop Cross-Channel Client Report Hub</h1>
+      <p>Unified monthly reporting across Search, Shopping, Performance Max, Meta, and TikTok for NL/BE webshops on client-owned accounts — zero manual spreadsheet stitching.</p>
+    </div>
+  </div>
+  
+  <div class="card" style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label style="font-weight:500; font-size:13px;">Client Webshop:</label>
+      <select id="clientSel">
+        <option value="nordic">Nordic Living NL (€84k/mo store)</option>
+        <option value="velo">VeloCraft BE (€48k/mo store)</option>
+        <option value="botanica">Botanica Care NL (€31k/mo store)</option>
+      </select>
+      <select id="periodSel">
+        <option value="1">Last 30 days</option>
+        <option value="3">Last 90 days</option>
+      </select>
+    </div>
+    <div class="controls-row">
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <button class="btn primary" id="btnCopy">Copy Monthly Client Summary</button>
+    </div>
+  </div>
+  <div class="grid-4" id="kpis"></div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Channel Performance Breakdown <span class="badge ok">Client-Owned Accounts</span></h2>
+      <table>
+        <thead><tr><th>Channel</th><th class="num">Ad Spend</th><th class="num">Revenue</th><th class="num">ROAS</th><th class="num">CPA</th></tr></thead>
+        <tbody id="chanBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Plain-English Client Summary <span class="badge">Auto-Generated</span></h2>
+      <div class="summary-box" id="summaryBox"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>JN Digital</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const DATA = {
+  nordic: {
+    name: "Nordic Living NL", retainer: 1450,
+    channels: [
+      { name: "Google Shopping & PMax", spend: 6800, rev: 36720, orders: 268 },
+      { name: "Google Search (Brand + Non-Brand)", spend: 2400, rev: 13680, orders: 102 },
+      { name: "Meta Ads (Prospecting + Retargeting)", spend: 4200, rev: 19320, orders: 148 },
+      { name: "TikTok Ads (UGC Catalog)", spend: 1900, rev: 7410, orders: 64 }
+    ]
+  },
+  velo: {
+    name: "VeloCraft BE", retainer: 1100,
+    channels: [
+      { name: "Google Shopping & PMax", spend: 4100, rev: 21320, orders: 114 },
+      { name: "Google Search", spend: 1600, rev: 8160, orders: 45 },
+      { name: "Meta Ads", spend: 2600, rev: 11180, orders: 63 },
+      { name: "TikTok Ads", spend: 950, rev: 3325, orders: 21 }
+    ]
+  },
+  botanica: {
+    name: "Botanica Care NL", retainer: 1100,
+    channels: [
+      { name: "Google Shopping & PMax", spend: 2500, rev: 11750, orders: 196 },
+      { name: "Google Search", spend: 1100, rev: 5390, orders: 88 },
+      { name: "Meta Ads", spend: 2100, rev: 9030, orders: 152 },
+      { name: "TikTok Ads", spend: 900, rev: 3420, orders: 59 }
+    ]
+  }
+};
+let currentSummary = "";
+function render() {
+  const c = DATA[document.getElementById('clientSel').value];
+  const mult = Number(document.getElementById('periodSel').value);
+  let totSpend = 0, totRev = 0, totOrders = 0;
+  const rows = c.channels.map(ch => {
+    const spend = ch.spend * mult, rev = ch.rev * mult, orders = ch.orders * mult;
+    totSpend += spend; totRev += rev; totOrders += orders;
+    const roas = rev / spend, cpa = spend / orders;
+    return `<tr><td><strong>${ch.name}</strong></td><td class="num">${fmtEur(spend)}</td><td class="num">${fmtEur(rev)}</td><td class="num"><strong>${roas.toFixed(2)}×</strong></td><td class="num">${fmtEur(cpa, 2)}</td></tr>`;
+  });
+  document.getElementById('chanBody').innerHTML = rows.join('');
+  const blendedRoas = totRev / totSpend;
+  const avgCpa = totSpend / totOrders;
+  const mer = totRev / (totSpend + c.retainer * mult);
+  document.getElementById('kpis').innerHTML = `
+    <div class="card"><div class="kpi-label">Total Ad Spend</div><div class="kpi-value">${fmtEur(totSpend)}</div><div class="kpi-sub">Across 4 channels</div></div>
+    <div class="card"><div class="kpi-label">Tracked Webshop Revenue</div><div class="kpi-value">${fmtEur(totRev)}</div><div class="kpi-sub up">${totOrders} attributed orders</div></div>
+    <div class="card"><div class="kpi-label">Blended ROAS</div><div class="kpi-value">${blendedRoas.toFixed(2)}×</div><div class="kpi-sub up">Net MER incl. fee: ${mer.toFixed(2)}×</div></div>
+    <div class="card"><div class="kpi-label">Blended CPA</div><div class="kpi-value">${fmtEur(avgCpa, 2)}</div><div class="kpi-sub">Retainer: ${fmtEur(c.retainer)}/mo</div></div>
+  `;
+  const topCh = [...c.channels].sort((a,b) => (b.rev/b.spend)-(a.rev/a.spend))[0];
+  currentSummary = `Monthly Performance Summary — ${c.name} (${mult === 1 ? '30 days' : '90 days'})\n\n• Total spend: ${fmtEur(totSpend)} generating ${fmtEur(totRev)} (${blendedRoas.toFixed(2)}× blended ROAS across ${totOrders} orders).\n• Top efficiency channel: ${topCh.name} at ${(topCh.rev/topCh.spend).toFixed(2)}× ROAS.\n• Blended CPA: ${fmtEur(avgCpa, 2)} | Net MER (including management fee): ${mer.toFixed(2)}×.\n• Next month focus: shift +10% budget into top-margin Shopping SKUs and refresh TikTok UGC creatives.`;
+  document.getElementById('summaryBox').textContent = currentSummary;
+}
+document.getElementById('clientSel').onchange = render;
+document.getElementById('periodSel').onchange = render;
+document.getElementById('btnCopy').onclick = () => copyText(currentSummary, 'Client summary copied');
+document.getElementById('btnCsv').onclick = () => {
+  const c = DATA[document.getElementById('clientSel').value];
+  const csv = "Channel,Spend_EUR,Revenue_EUR,Orders\n" + c.channels.map(x => `"${x.name}",${x.spend},${x.rev},${x.orders}`).join("\n");
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = c.name.toLowerCase().replace(/\s+/g,'-') + '-report.csv'; a.click();
+  showToast('CSV exported');
+};
+render();
+</script>
+</body>
+</html>

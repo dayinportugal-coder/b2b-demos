@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web & Digital Project Scope Estimator — Interactive Demo for Hashtag Web & Digital</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #0284c7; --accent-soft: #f0f9ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">H#</div>
+    <span>Hashtag Web & Digital</span>
+    <span class="badge accent">Website + E-Commerce + Marketing</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Web & Digital Project Scope Estimator</h1>
+      <p>Turn discovery calls into transparent EUR project quotes, clear timelines, and optional post-launch growth retainers in under 60 seconds.</p>
+    </div>
+  </div>
+  
+  <div class="grid-main">
+    <div class="card">
+      <h2>Select Project Deliverables</h2>
+      <div id="scopeList"></div>
+      <div class="field" style="margin-top:16px;">
+        <label>Number of Custom Page Templates <span id="vPages"></span></label>
+        <input type="range" id="sPages" min="4" max="20" step="1" value="8">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Client Proposal Summary <span class="badge accent">EUR Excl. VAT</span></h2>
+      <div class="kpi-label">Estimated Build Investment</div>
+      <div class="kpi-value" id="totBuild"></div>
+      <div class="kpi-sub" id="totWeeks" style="margin-bottom:14px;"></div>
+      <div class="kpi-label">Optional Monthly Growth Retainer</div>
+      <div class="kpi-value" id="totMonthly" style="font-size:20px; color:var(--accent); margin-bottom:14px;"></div>
+      <div class="summary-box" id="hashSummary"></div>
+      <button class="btn primary" id="btnHashCopy" style="width:100%; margin-top:12px;">Copy Proposal Summary</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Hashtag Web & Digital</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const ITEMS = [
+  { id: 'design', name: 'Bespoke UI/UX Design & Mobile Responsive Build', price: 3200, weeks: 3, monthly: 0, on: true },
+  { id: 'ecom', name: 'E-Commerce Storefront (Shopify / WooCommerce + Payments)', price: 2400, weeks: 2, monthly: 0, on: false },
+  { id: 'seo', name: 'Technical SEO Migration & Launch Redirects', price: 850, weeks: 1, monthly: 0, on: true },
+  { id: 'copy', name: 'Conversion Copywriting & Lead Funnel Setup', price: 1100, weeks: 1, monthly: 0, on: false },
+  { id: 'ret', name: 'Post-Launch Care, SEO & Campaign Reporting Retainer', price: 0, weeks: 0, monthly: 750, on: true }
+];
+let hashTxt = "";
+function renderHash() {
+  const pages = +document.getElementById('sPages').value;
+  document.getElementById('vPages').textContent = pages + ' pages';
+  const extraPagesCost = Math.max(0, pages - 5) * 180;
+  let build = extraPagesCost, weeks = 1, monthly = 0;
+  const chosen = [];
+  ITEMS.forEach(it => {
+    if (it.on) { build += it.price; weeks += it.weeks; monthly += it.monthly; chosen.push(it.name); }
+  });
+  document.getElementById('totBuild').textContent = fmtEur(build);
+  document.getElementById('totWeeks').textContent = `Estimated timeline: ${weeks}–${weeks+1} weeks · Includes ${pages} templates`;
+  document.getElementById('totMonthly').textContent = monthly ? fmtEur(monthly) + ' / month' : 'One-off build only';
+  hashTxt = `Project Scope Estimate:\n• Build Total: ${fmtEur(build)} excl. VAT (${weeks}–${weeks+1} weeks, ${pages} templates)\n• Monthly Retainer: ${monthly ? fmtEur(monthly)+'/mo' : 'None'}\n• Included:\n  - ${chosen.join('\n  - ')}`;
+  document.getElementById('hashSummary').textContent = hashTxt;
+}
+function buildList() {
+  document.getElementById('scopeList').innerHTML = ITEMS.map((it, idx) => `
+    <div class="toggle-item ${it.on?'active':''}" data-idx="${idx}">
+      <div><strong>${it.name}</strong><div style="font-size:12px;color:var(--muted);">${it.price ? fmtEur(it.price) : fmtEur(it.monthly)+'/mo'} ${it.weeks ? '· +'+it.weeks+'w' : ''}</div></div>
+      <span class="badge ${it.on?'ok':''}">${it.on?'Included':'Add'}</span>
+    </div>`).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.onclick = () => { ITEMS[+el.dataset.idx].on = !ITEMS[+el.dataset.idx].on; buildList(); renderHash(); };
+  });
+}
+document.getElementById('sPages').oninput = renderHash;
+document.getElementById('btnHashCopy').onclick = () => copyText(hashTxt, 'Proposal summary copied');
+buildList(); renderHash();
+</script>
+</body>
+</html>

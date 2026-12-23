@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SME Monthly Growth & AI-Search Client Portal — Interactive Demo for ePresence Digital Marketing</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #2563eb; --accent-soft: #eff6ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">eP</div>
+    <span>ePresence Digital Marketing</span>
+    <span class="badge accent">SEO + PPC + AI Discovery</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>SME Monthly Growth & AI-Search Client Portal</h1>
+      <p>One clean monthly client view combining organic search, paid leads, and AI discovery visibility for Irish SMEs across Cork, Kerry, and Wexford.</p>
+    </div>
+  </div>
+  
+  <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label style="font-weight:500;">SME Client:</label>
+      <select id="smeSel">
+        <option value="heating">Munster Eco Heating Ltd (Cork)</option>
+        <option value="physio">Lee Valley Physio Clinic (Cork)</option>
+        <option value="hotel">Harbour View Boutique Hotel (Kerry)</option>
+      </select>
+    </div>
+    <button class="btn primary" id="btnSmeCopy">Copy Monthly Email Update</button>
+  </div>
+  <div class="grid-4" id="smeKpis"></div>
+  <div class="grid-2">
+    <div class="card">
+      <h2>Lead Sources &amp; Cost per Enquiry</h2>
+      <table>
+        <thead><tr><th>Channel</th><th class="num">Visits</th><th class="num">Enquiries</th><th class="num">Cost / Lead</th></tr></thead>
+        <tbody id="smeRows"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>AI Search &amp; Local Visibility Checklist</h2>
+      <div id="aiBars"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>ePresence Digital Marketing</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const SMES = {
+  heating: {
+    name: "Munster Eco Heating Ltd", spend: 1850,
+    channels: [
+      { ch: "Organic Search (Google)", visits: 2480, leads: 46, cost: 0 },
+      { ch: "Google Ads (Search)", visits: 1120, leads: 58, cost: 1350 },
+      { ch: "AI Search Referrals (ChatGPT / AI Overviews)", visits: 310, leads: 14, cost: 0 },
+      { ch: "Google Business Profile", visits: 890, leads: 31, cost: 0 }
+    ],
+    aiScores: [["Google AI Overviews", 74], ["ChatGPT Local Recommendations", 68], ["Local Map Pack Top 3", 86]]
+  },
+  physio: {
+    name: "Lee Valley Physio Clinic", spend: 1200,
+    channels: [
+      { ch: "Organic Search (Google)", visits: 1920, leads: 64, cost: 0 },
+      { ch: "Google Ads (Local)", visits: 640, leads: 41, cost: 820 },
+      { ch: "AI Search Referrals", visits: 215, leads: 11, cost: 0 },
+      { ch: "Google Business Profile", visits: 1140, leads: 52, cost: 0 }
+    ],
+    aiScores: [["Google AI Overviews", 81], ["ChatGPT Local Recommendations", 72], ["Local Map Pack Top 3", 92]]
+  },
+  hotel: {
+    name: "Harbour View Boutique Hotel", spend: 2400,
+    channels: [
+      { ch: "Organic Search (Direct Bookings)", visits: 4310, leads: 92, cost: 0 },
+      { ch: "Google Ads (Brand + Destination)", visits: 1840, leads: 74, cost: 1900 },
+      { ch: "AI Travel Assistant Mentions", visits: 490, leads: 19, cost: 0 },
+      { ch: "Social Retargeting", visits: 980, leads: 23, cost: 500 }
+    ],
+    aiScores: [["Google AI Overviews", 78], ["ChatGPT Travel Picks", 84], ["Direct Booking Share", 69]]
+  }
+};
+let smeSummary = "";
+function renderSme() {
+  const s = SMES[document.getElementById('smeSel').value];
+  const totVisits = s.channels.reduce((a,b)=>a+b.visits,0);
+  const totLeads = s.channels.reduce((a,b)=>a+b.leads,0);
+  const totCost = s.channels.reduce((a,b)=>a+b.cost,0);
+  const cpl = totCost / totLeads;
+  const aiLeads = s.channels[2].leads;
+  document.getElementById('smeKpis').innerHTML = `
+    <div class="card"><div class="kpi-label">Total Enquiries</div><div class="kpi-value">${totLeads}</div><div class="kpi-sub up">+18% vs prior month</div></div>
+    <div class="card"><div class="kpi-label">Blended Cost / Lead</div><div class="kpi-value">${fmtEur(cpl, 2)}</div><div class="kpi-sub">Ad spend: ${fmtEur(totCost)}</div></div>
+    <div class="card"><div class="kpi-label">AI Search Enquiries</div><div class="kpi-value">${aiLeads}</div><div class="kpi-sub up">${((aiLeads/totLeads)*100).toFixed(1)}% of total leads</div></div>
+    <div class="card"><div class="kpi-label">Website Visits</div><div class="kpi-value">${totVisits.toLocaleString('en-IE')}</div><div class="kpi-sub">Conv. rate: ${((totLeads/totVisits)*100).toFixed(2)}%</div></div>
+  `;
+  document.getElementById('smeRows').innerHTML = s.channels.map(c => `<tr><td><strong>${c.ch}</strong></td><td class="num">${c.visits.toLocaleString('en-IE')}</td><td class="num">${c.leads}</td><td class="num">${c.cost ? fmtEur(c.cost/c.leads,2) : 'Organic'}</td></tr>`).join('');
+  document.getElementById('aiBars').innerHTML = s.aiScores.map(([label, pct]) => `
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;"><span>${label}</span><strong>${pct}%</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`).join('');
+  smeSummary = `Hi team — here is your monthly growth summary for ${s.name}:\n• ${totLeads} total enquiries at ${fmtEur(cpl,2)} blended ad cost per lead.\n• ${aiLeads} enquiries came directly from AI search referrals (ChatGPT / AI Overviews).\n• Overall site conversion rate: ${((totLeads/totVisits)*100).toFixed(2)}% across ${totVisits.toLocaleString('en-IE')} visits.`;
+}
+document.getElementById('smeSel').onchange = renderSme;
+document.getElementById('btnSmeCopy').onclick = () => copyText(smeSummary, 'Monthly client update copied');
+renderSme();
+</script>
+</body>
+</html>

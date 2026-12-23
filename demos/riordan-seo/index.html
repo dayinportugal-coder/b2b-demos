@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO & AI Search (GEO / LLM) Client Visibility Report — Interactive Demo for Riordan SEO</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #4f46e5; --accent-soft: #eef2ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">RS</div>
+    <span>Riordan SEO</span>
+    <span class="badge accent">Google + ChatGPT + Gemini</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>SEO & AI Search (GEO / LLM) Client Visibility Report</h1>
+      <p>Automated monthly client reporting uniting Google Search Console rankings with ChatGPT, Gemini, and Google AI Mode brand citations — built for €800+/mo AEO/GEO retainers.</p>
+    </div>
+  </div>
+  
+  <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label style="font-weight:500;">Client Account:</label>
+      <select id="geoClient">
+        <option value="legal">Dublin Commercial Solicitors (€1,200/mo)</option>
+        <option value="dental">Grafton Dental Implant Clinic (€950/mo)</option>
+        <option value="saas">Emerald Cloud Accounting IE (€800/mo)</option>
+      </select>
+    </div>
+    <button class="btn primary" id="btnGeoCopy">Copy Client Visibility Brief</button>
+  </div>
+  <div class="grid-4" id="geoKpis"></div>
+  <div class="card">
+    <h2>Tracked Commercial Prompts (AI Share of Voice vs. Top Rival)</h2>
+    <table>
+      <thead><tr><th>Buyer Prompt</th><th>ChatGPT</th><th>Gemini</th><th>Google AI Mode</th><th class="num">Est. Monthly Clicks</th></tr></thead>
+      <tbody id="geoRows"></tbody>
+    </table>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Riordan SEO</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const GEO = {
+  legal: {
+    name: "Dublin Commercial Solicitors", retainer: 1200, gscClicks: 3420, estValue: 9600,
+    prompts: [
+      ["Best commercial property solicitor in Dublin", "Named #1", "Named #2", "Cited", 410],
+      ["Irish company M&A legal advisor", "Named #2", "Named #1", "Cited", 285],
+      ["Employment law dispute solicitor Ireland", "Named #1", "Named #3", "Not yet", 190],
+      ["Shareholder agreement review Dublin cost", "Named #1", "Named #1", "Cited", 240]
+    ]
+  },
+  dental: {
+    name: "Grafton Dental Implant Clinic", retainer: 950, gscClicks: 4890, estValue: 14200,
+    prompts: [
+      ["Best dental implant clinic Dublin city centre", "Named #1", "Named #1", "Cited", 620],
+      ["All-on-4 dental implants Ireland pricing", "Named #2", "Named #2", "Cited", 430],
+      ["Emergency dentist Dublin open Saturday", "Named #1", "Named #1", "Cited", 390],
+      ["Invisalign specialist Dublin reviews", "Named #3", "Named #2", "Not yet", 275]
+    ]
+  },
+  saas: {
+    name: "Emerald Cloud Accounting IE", retainer: 800, gscClicks: 2150, estValue: 6400,
+    prompts: [
+      ["Best VAT accounting software for Irish SMEs", "Named #1", "Named #2", "Cited", 340],
+      ["Revenue ROS compatible bookkeeping tool Ireland", "Named #1", "Named #1", "Cited", 290],
+      ["Automated payroll for small business Ireland", "Named #2", "Not yet", "Cited", 210],
+      ["Irish sole trader tax return software", "Named #1", "Named #2", "Cited", 265]
+    ]
+  }
+};
+let geoBrief = "";
+function badgeStatus(s) {
+  if (s.includes('#1') || s === 'Cited') return `<span class="badge ok">${s}</span>`;
+  if (s.includes('#2') || s.includes('#3')) return `<span class="badge accent">${s}</span>`;
+  return `<span class="badge warn">${s}</span>`;
+}
+function renderGeo() {
+  const g = GEO[document.getElementById('geoClient').value];
+  const mentioned = g.prompts.reduce((acc, p) => acc + (p[1]!=='Not yet'?1:0) + (p[2]!=='Not yet'?1:0) + (p[3]!=='Not yet'?1:0), 0);
+  const totalSlots = g.prompts.length * 3;
+  const sov = Math.round((mentioned / totalSlots) * 100);
+  document.getElementById('geoKpis').innerHTML = `
+    <div class="card"><div class="kpi-label">AI Prompt Visibility</div><div class="kpi-value">${sov}%</div><div class="kpi-sub up">${mentioned}/${totalSlots} LLM placements</div></div>
+    <div class="card"><div class="kpi-label">Google Search Console Clicks</div><div class="kpi-value">${g.gscClicks.toLocaleString('en-IE')}</div><div class="kpi-sub up">+22% MoM organic</div></div>
+    <div class="card"><div class="kpi-label">Equivalent Paid Traffic Value</div><div class="kpi-value">${fmtEur(g.estValue)}</div><div class="kpi-sub">vs ${fmtEur(g.retainer)}/mo retainer</div></div>
+    <div class="card"><div class="kpi-label">Estimated Retainer Multiple</div><div class="kpi-value">${(g.estValue / g.retainer).toFixed(1)}×</div><div class="kpi-sub up">AEO + GEO + Organic</div></div>
+  `;
+  document.getElementById('geoRows').innerHTML = g.prompts.map(p => `<tr><td><strong>${p[0]}</strong></td><td>${badgeStatus(p[1])}</td><td>${badgeStatus(p[2])}</td><td>${badgeStatus(p[3])}</td><td class="num">${p[4]}</td></tr>`).join('');
+  geoBrief = `Monthly SEO & AI Search Brief — ${g.name}:\n• AI Visibility Score: ${sov}% (${mentioned}/${totalSlots} placements across ChatGPT, Gemini & Google AI Mode).\n• Organic Search Console Clicks: ${g.gscClicks.toLocaleString('en-IE')} (est. ${fmtEur(g.estValue)} paid traffic equivalent on ${fmtEur(g.retainer)}/mo plan).`;
+}
+document.getElementById('geoClient').onchange = renderGeo;
+document.getElementById('btnGeoCopy').onclick = () => copyText(geoBrief, 'Visibility brief copied');
+renderGeo();
+</script>
+</body>
+</html>

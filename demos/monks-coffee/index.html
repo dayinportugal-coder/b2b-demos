@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wholesale Coffee Reorder & Net-30 Account Portal — Interactive Demo for Monks Coffee Roasters</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #9a3412; --accent-soft: #fff7ed; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">MC</div>
+    <span>Monks Coffee Roasters</span>
+    <span class="badge accent">Amsterdam Roastery B2B</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Wholesale Coffee Reorder & Net-30 Account Portal</h1>
+      <p>Let café and office wholesale partners place weekly roast orders, pick Amsterdam roastery pickup or courier delivery, and track Net-30 invoices without WhatsApp/email friction.</p>
+    </div>
+  </div>
+  
+  <div class="grid-main">
+    <div class="card">
+      <h2>Weekly Roast Order Builder</h2>
+      <table>
+        <thead><tr><th>Coffee Lot (1 kg bags)</th><th>Grind</th><th class="num">Price / kg</th><th class="num">Qty (kg)</th></tr></thead>
+        <tbody id="mcItems"></tbody>
+      </table>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="field"><label>Fulfillment Window</label>
+          <select id="mcFulfill" style="width:100%;">
+            <option value="0">Amsterdam Roastery Pickup (Mon–Wed 09:00–14:30) — Free</option>
+            <option value="12">NL Courier Delivery (Next Roast Day) — €12</option>
+          </select>
+        </div>
+        <div class="field"><label>Payment Terms</label>
+          <select id="mcTerms" style="width:100%;">
+            <option value="Net 30">Net 30 Invoice (Approved B2B Account)</option>
+            <option value="Net 14">Net 14 Invoice</option>
+            <option value="Prepaid">Instant iDEAL / SEPA</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Order &amp; Volume Tier Summary <span class="badge ok" id="mcTierBadge"></span></h2>
+      <div class="kpi-label">Order Total (Excl. 9% BTW)</div>
+      <div class="kpi-value" id="mcTotal"></div>
+      <div class="kpi-sub" id="mcKgSub" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="mcSummary"></div>
+      <button class="btn primary" id="btnMcCopy" style="width:100%; margin-top:12px;">Copy Wholesale Order Confirmation</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Recent Account Invoices (Net-30 Tracker)</h2>
+    <table>
+      <thead><tr><th>Invoice #</th><th>Roast Date</th><th>Due Date</th><th class="num">Volume</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><strong>INV-2026-418</strong></td><td>15 Dec 2026</td><td>14 Jan 2027</td><td class="num">28 kg</td><td class="num">€546.00</td><td><span class="badge accent">Open · Net 30</span></td></tr>
+        <tr><td><strong>INV-2026-392</strong></td><td>01 Dec 2026</td><td>31 Dec 2026</td><td class="num">24 kg</td><td class="num">€480.00</td><td><span class="badge warn">Due in 8 days</span></td></tr>
+        <tr><td><strong>INV-2026-361</strong></td><td>17 Nov 2026</td><td>17 Dec 2026</td><td class="num">30 kg</td><td class="num">€570.00</td><td><span class="badge ok">Paid</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Monks Coffee Roasters</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+
+const LOTS = [
+  { name: "House Espresso Blend (Brazil / Colombia)", base: 20.5, qty: 12, grind: "Whole Bean" },
+  { name: "Ethiopia Guji Washed (Filter)", base: 24.0, qty: 6, grind: "Whole Bean" },
+  { name: "Decaf Sugarcane Colombia", base: 22.0, qty: 4, grind: "Whole Bean" }
+];
+let mcTxt = "";
+function renderMc() {
+  const totKg = LOTS.reduce((a,b)=>a+b.qty, 0);
+  const disc = totKg >= 30 ? 0.12 : totKg >= 15 ? 0.07 : 0;
+  const tierName = totKg >= 30 ? '30+ kg Tier (-12%)' : totKg >= 15 ? '15+ kg Tier (-7%)' : 'Standard Tier';
+  document.getElementById('mcTierBadge').textContent = tierName;
+  const ship = +document.getElementById('mcFulfill').value;
+  const terms = document.getElementById('mcTerms').value;
+  let sub = 0;
+  document.getElementById('mcItems').innerHTML = LOTS.map((l, i) => {
+    const unit = l.base * (1 - disc);
+    sub += unit * l.qty;
+    return `<tr><td><strong>${l.name}</strong></td><td><select data-g="${i}"><option ${l.grind==='Whole Bean'?'selected':''}>Whole Bean</option><option ${l.grind==='Espresso'?'selected':''}>Espresso</option><option ${l.grind==='Filter'?'selected':''}>Filter</option></select></td><td class="num">${fmtEur(unit,2)}</td><td class="num"><input type="number" min="0" max="100" value="${l.qty}" data-q="${i}" style="width:70px;text-align:right;"></td></tr>`;
+  }).join('');
+  document.querySelectorAll('[data-q]').forEach(el => { el.oninput = () => { LOTS[+el.dataset.q].qty = Math.max(0, +el.value||0); renderMc(); }; });
+  document.querySelectorAll('[data-g]').forEach(el => { el.onchange = () => { LOTS[+el.dataset.g].grind = el.value; renderMc(); }; });
+  const total = sub + ship;
+  document.getElementById('mcTotal').textContent = fmtEur(total, 2);
+  document.getElementById('mcKgSub').textContent = `${totKg} kg total · ${terms} · ${ship ? 'Courier (€12)' : 'Roastery Pickup (Free)'}`;
+  mcTxt = `Wholesale Roast Order — ${totKg} kg (${tierName}):\n` + LOTS.filter(l=>l.qty>0).map(l => `• ${l.qty} kg × ${l.name} (${l.grind})`).join('\n') + `\n• Fulfillment: ${ship ? 'NL Courier (€12)' : 'Amsterdam Roastery Pickup (Mon–Wed)'}\n• Total: ${fmtEur(total,2)} excl. BTW (${terms})`;
+  document.getElementById('mcSummary').textContent = mcTxt;
+}
+document.getElementById('mcFulfill').onchange = renderMc;
+document.getElementById('mcTerms').onchange = renderMc;
+document.getElementById('btnMcCopy').onclick = () => copyText(mcTxt, 'Wholesale order copied');
+renderMc();
+</script>
+</body>
+</html>
