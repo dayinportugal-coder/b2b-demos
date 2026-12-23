@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopify & Shopify Plus Migration Scope Calculator — Interactive Demo for muun studio</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #4f46e5; --accent-soft: #eef2ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">MS</div>
+    <span>muun studio</span>
+    <span class="badge accent">Hamburg · Shopify Plus</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Shopify & Shopify Plus Migration Scope Calculator</h1>
+      <p>Scope WooCommerce, Magento, or Shopware migrations into Shopify Plus with exact 301 redirect coverage, ERP sync, and transparent EUR milestones.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>Configure Scope &amp; Deliverables</h2>
+      <div id="modList"></div>
+      <div class="field" style="margin-top:16px;">
+        <label>Catalog Size (×1,000 SKUs & Redirects) <span id="sVal"></span></label>
+        <input type="range" id="sRange" min="1" max="15" step="1" value="3">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Instant EUR Scope Estimate <span class="badge ok">Zero-Downtime Cutover</span></h2>
+      <div class="kpi-label">Estimated Fixed Investment</div>
+      <div class="kpi-value" id="estPrice"></div>
+      <div class="kpi-sub" id="estTime" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="estSummary"></div>
+      <button class="btn primary" id="btnCopy" style="width:100%; margin-top:12px;">Copy Shopify Migration Estimate</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>muun studio</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const MODS = [{"name":"Platform Data Migration (Products, Customers, Orders)","desc":"Clean import from WooCommerce / Magento / Shopware + 301 map","price":5400,"days":6,"on":true},{"name":"Custom Shopify OS 2.0 Theme & Conversion Architecture","desc":"Fast mobile-first storefront tailored for DACH shoppers","price":8900,"days":10,"on":true},{"name":"ERP, Warehouse & German VAT/Invoicing Integration","desc":"Sync stock, fulfillment, and Lexoffice/Billbee/JTL","price":4200,"days":5,"on":true},{"name":"CRO & A/B Testing Launch Pack","desc":"Heatmap baseline, cart drawer optimization, 3 initial experiments","price":3100,"days":4,"on":false},{"name":"B2B Wholesale / Multi-Market EU Setup","desc":"Shopify Markets, DE/AT/CH/EN localization, B2B price lists","price":3800,"days":4,"on":false}];
+let lastTxt = '';
+function render() {
+  const units = +document.getElementById('sRange').value;
+  document.getElementById('sVal').textContent = units + ' ×1k SKUs';
+  let price = units * 650;
+  let days = units * 1;
+  const chosen = [];
+  MODS.forEach(m => { if (m.on) { price += m.price; days += m.days; chosen.push(m.name + ' (' + fmtEur(m.price) + ')'); } });
+  const weeks = Math.max(1, Math.ceil(days / 5));
+  document.getElementById('estPrice').textContent = fmtEur(price);
+  document.getElementById('estTime').textContent = 'Est. delivery: ~' + weeks + ' week(s) (' + Math.round(days) + ' working days) · Includes full 301 URL redirect map & staged QA before launch.';
+  lastTxt = 'muun studio — Scope Estimate\n' +
+    'Fixed Estimate: ' + fmtEur(price) + ' (excl. VAT)\n' +
+    'Timeline: ~' + weeks + ' week(s)\n' +
+    'Catalog Size (×1,000 SKUs & Redirects): ' + units + ' ×1k SKUs\n' +
+    'Included Modules:\n- ' + (chosen.length ? chosen.join('\n- ') : 'Base configuration') +
+    '\n\nNote: Includes full 301 URL redirect map & staged QA before launch.';
+  document.getElementById('estSummary').textContent = lastTxt;
+  document.getElementById('modList').innerHTML = MODS.map((m, i) =>
+    '<div class="toggle-item ' + (m.on ? 'active' : '') + '" data-i="' + i + '">' +
+    '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:var(--muted);">' + m.desc + '</div></div>' +
+    '<div style="text-align:right;white-space:nowrap;"><strong>' + fmtEur(m.price) + '</strong><div style="font-size:11.5px;color:var(--muted);">' + m.days + 'd</div></div>' +
+    '</div>'
+  ).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.addEventListener('click', () => { const i = +el.dataset.i; MODS[i].on = !MODS[i].on; render(); });
+  });
+}
+document.getElementById('sRange').addEventListener('input', render);
+document.getElementById('btnCopy').addEventListener('click', () => copyText(lastTxt, 'Quote summary copied'));
+render();
+</script>
+</body>
+</html>

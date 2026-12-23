@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopify CRO Uplift & Retainer ROI Calculator — Interactive Demo for UNHYDE</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #7c3aed; --accent-soft: #f5f3ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">UH</div>
+    <span>UNHYDE</span>
+    <span class="badge accent">Munich · Shopify & CRO</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Shopify CRO Uplift & Retainer ROI Calculator</h1>
+      <p>Model incremental EUR revenue from conversion rate optimization on existing DACH store traffic before kicking off a Shopify theme or CRO sprint.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>Store Baseline &amp; Target Uplift</h2>
+      <div class="field"><label>Monthly Store Sessions <span id="vSess"></span></label><input type="range" id="rSess" min="10000" max="250000" step="5000" value="65000"></div>
+      <div class="field"><label>Current Conversion Rate (%) <span id="vCvr"></span></label><input type="range" id="rCvr" min="0.8" max="5.0" step="0.1" value="2.1"></div>
+      <div class="field"><label>Average Order Value (€) <span id="vAov"></span></label><input type="range" id="rAov" min="35" max="320" step="5" value="95"></div>
+      <div class="field"><label>Target Relative CRO Uplift (%) <span id="vUp"></span></label><input type="range" id="rUp" min="5" max="40" step="1" value="18"></div>
+      <div class="field"><label>CRO Sprint / Retainer Investment (€) <span id="vInv"></span></label><input type="range" id="rInv" min="2500" max="15000" step="500" value="6500"></div>
+    </div>
+    <div class="card">
+      <h2>Projected Revenue Impact <span class="badge ok" id="paybackBadge"></span></h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><div class="kpi-label">Extra Monthly Revenue</div><div class="kpi-value" id="kMo"></div></div>
+        <div><div class="kpi-label">Extra Annual Revenue</div><div class="kpi-value" id="kYr"></div></div>
+      </div>
+      <div class="summary-box" id="croSum"></div>
+      <button class="btn primary" id="btnCroCopy" style="width:100%; margin-top:12px;">Copy CRO Business Case</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Prioritized Shopify CRO Sprint Backlog</h2>
+    <table>
+      <thead><tr><th>Experiment</th><th>Area</th><th>Effort</th><th class="num">Expected Lift</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Sticky Mobile Add-to-Cart + Express Pay</strong></td><td>PDP Mobile</td><td>Low (2d)</td><td class="num">+6% – +9%</td><td><span class="badge ok">P1 · Week 1</span></td></tr>
+        <tr><td><strong>Slide-Out Cart with Free-Shipping Progress Bar</strong></td><td>Cart Drawer</td><td>Medium (3d)</td><td class="num">+5% – +8%</td><td><span class="badge ok">P1 · Week 1</span></td></tr>
+        <tr><td><strong>Collection Filter Speed &amp; Swatch Previews</strong></td><td>PLP</td><td>Medium (3d)</td><td class="num">+3% – +5%</td><td><span class="badge accent">P2 · Week 2</span></td></tr>
+        <tr><td><strong>Checkout Trust Badges &amp; Delivery ETA Clarity</strong></td><td>Checkout</td><td>Low (1d)</td><td class="num">+2% – +4%</td><td><span class="badge accent">P2 · Week 2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>UNHYDE</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+let croTxt = '';
+function render() {
+  const sess = +document.getElementById('rSess').value;
+  const cvr = +document.getElementById('rCvr').value;
+  const aov = +document.getElementById('rAov').value;
+  const up = +document.getElementById('rUp').value;
+  const inv = +document.getElementById('rInv').value;
+  document.getElementById('vSess').textContent = sess.toLocaleString('en-IE');
+  document.getElementById('vCvr').textContent = cvr.toFixed(1) + '%';
+  document.getElementById('vAov').textContent = fmtEur(aov);
+  document.getElementById('vUp').textContent = '+' + up + '%';
+  document.getElementById('vInv').textContent = fmtEur(inv);
+  const curRev = sess * (cvr / 100) * aov;
+  const newCvr = cvr * (1 + up / 100);
+  const newRev = sess * (newCvr / 100) * aov;
+  const extraMo = newRev - curRev;
+  const extraYr = extraMo * 12;
+  const paybackDays = extraMo > 0 ? Math.max(1, Math.round((inv / extraMo) * 30)) : 999;
+  document.getElementById('kMo').textContent = '+' + fmtEur(extraMo);
+  document.getElementById('kYr').textContent = '+' + fmtEur(extraYr);
+  document.getElementById('paybackBadge').textContent = 'Payback: ~' + paybackDays + ' days';
+  croTxt = 'UNHYDE — Shopify CRO Business Case\n' +
+    'Current Baseline: ' + sess.toLocaleString('en-IE') + ' sessions/mo × ' + cvr.toFixed(1) + '% CVR × ' + fmtEur(aov) + ' AOV = ' + fmtEur(curRev) + '/mo\n' +
+    'Target Scenario (+' + up + '% relative lift → ' + newCvr.toFixed(2) + '% CVR): ' + fmtEur(newRev) + '/mo\n' +
+    'Incremental Revenue: +' + fmtEur(extraMo) + '/mo (+' + fmtEur(extraYr) + '/yr)\n' +
+    'Sprint Investment: ' + fmtEur(inv) + ' · Est. Payback: ~' + paybackDays + ' days';
+  document.getElementById('croSum').textContent = croTxt;
+}
+['rSess','rCvr','rAov','rUp','rInv'].forEach(id => document.getElementById(id).addEventListener('input', render));
+document.getElementById('btnCroCopy').addEventListener('click', () => copyText(croTxt, 'CRO business case copied'));
+render();
+</script>
+</body>
+</html>

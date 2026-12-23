@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SME Monthly Cash-Flow, VAT & Advisory Client Portal — Interactive Demo for OSK Accountants</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #065f46; --accent-soft: #ecfdf5; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">OS</div>
+    <span>OSK Accountants</span>
+    <span class="badge accent">Dublin · Audit, Tax & Advisory</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>SME Monthly Cash-Flow, VAT & Advisory Client Portal</h1>
+      <p>Deliver a clean monthly financial snapshot for Irish SME directors — uniting operating cash, net margin, upcoming Revenue VAT/CT dates, and advisory notes.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label for="clientSel" style="font-weight:600; font-size:13px;">Client Account:</label>
+      <select id="clientSel"></select>
+      <span class="badge" id="regionBadge"></span>
+    </div>
+    <div class="controls-row">
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <button class="btn primary" id="btnCopy">Copy Client Summary</button>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="card"><div class="kpi-label">Operating Cash</div><div class="kpi-value" id="k0"></div><div class="kpi-sub up" id="ks0"></div></div>
+    <div class="card"><div class="kpi-label">Monthly Net Margin</div><div class="kpi-value" id="k1"></div><div class="kpi-sub" id="ks1"></div></div>
+    <div class="card"><div class="kpi-label">Next VAT / Tax Due</div><div class="kpi-value" id="k2"></div><div class="kpi-sub up" id="ks2"></div></div>
+    <div class="card"><div class="kpi-label">Cash Runway</div><div class="kpi-value" id="k3"></div><div class="kpi-sub" id="ks3"></div></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Performance Breakdown <span class="badge ok">Live EUR View</span></h2>
+      <table>
+        <thead><tr><th>Financial Line / Obligation</th><th class="num">Prior Month</th><th class="num">Current Month</th><th class="num">Variance</th><th class="num">Status / Share</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Plain-English Client Summary</h2>
+      <div class="summary-box" id="sumBox"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>OSK Accountants</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const CLIENTS = [{"name":"Liffey Hospitality Group Ltd","region":"Dublin · Hotels & Leisure","kpis":["€284,500","14.8%","€31,400","8.4 mo"],"kpiSubs":["+€19,200 MoM","+1.4 pts YoY","Due 23 Jan 2027","Healthy buffer"],"rows":[["Gross Revenue (Excl. VAT)","€182,400","€196,800","+7.9%","100.0%"],["Direct Payroll & Cost of Sales","€118,200","€124,600","+5.4%","63.3%"],["Operating Overheads","€39,800","€43,100","+8.3%","21.9%"],["Net Operating Profit","€24,400","€29,100","+19.3%","14.8%"],["Bi-Monthly VAT3 Provision","€28,900","€31,400","+8.7%","Ring-fenced"]],"summary":"Liffey Hospitality Group Ltd — Monthly Advisory Brief\n• Revenue grew +7.9% to €196,800 with net margin expanding to 14.8% (€29,100).\n• Operating cash stands at €284,500 (8.4 months runway); €31,400 VAT3 is fully ring-fenced ahead of 23 Jan.\n• Advisory action: Review Q1 energy contract renewal and preliminary CT instalment."},{"name":"Leinster Civil & Property Ltd","region":"Ireland · Property & Construction","kpis":["€412,000","11.2%","€44,800","6.9 mo"],"kpiSubs":["2 retentions cleared","On target","RCT & VAT · Jan","Strong liquidity"],"rows":[["Certified Contract Revenue","€310,000","€338,500","+9.2%","100.0%"],["Subcontractors & Materials","€232,500","€253,800","+9.2%","75.0%"],["Site & Admin Overheads","€43,200","€46,800","+8.3%","13.8%"],["Net Operating Profit","€34,300","€37,900","+10.5%","11.2%"]],"summary":"Leinster Civil & Property Ltd — Monthly Advisory Brief\n• Certified contract revenue reached €338,500 (+9.2% MoM) with €37,900 net profit (11.2%).\n• Cash balance improved to €412,000 after two commercial retentions cleared.\n• Advisory action: Confirm RCT subcontractor filings prior to mid-January payment run."}];
+const HEADERS = ["Financial Line / Obligation","Prior Month","Current Month","Variance","Status / Share"];
+const sel = document.getElementById('clientSel');
+CLIENTS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.name; sel.appendChild(o); });
+let cur = CLIENTS[0];
+function render(idx) {
+  cur = CLIENTS[idx];
+  document.getElementById('regionBadge').textContent = cur.region;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('k' + i).textContent = cur.kpis[i];
+    document.getElementById('ks' + i).textContent = cur.kpiSubs[i];
+  }
+  document.getElementById('tblBody').innerHTML = cur.rows.map(r =>
+    '<tr><td><strong>' + r[0] + '</strong></td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num"><strong>' + r[4] + '</strong></td></tr>'
+  ).join('');
+  document.getElementById('sumBox').textContent = cur.summary;
+}
+sel.addEventListener('change', e => render(+e.target.value));
+document.getElementById('btnCopy').addEventListener('click', () => copyText(cur.summary, 'Client summary copied'));
+document.getElementById('btnCsv').addEventListener('click', () => downloadCsv('osk-accountants-report.csv', [HEADERS, ...cur.rows]));
+render(0);
+</script>
+</body>
+</html>

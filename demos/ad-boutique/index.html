@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Market Campaign & Creative ROI Hub — Interactive Demo for ad.boutique</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #0f172a; --accent-soft: #f1f5f9; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">AB</div>
+    <span>ad.boutique</span>
+    <span class="badge accent">Vienna & Zurich · Performance</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Multi-Market Campaign & Creative ROI Hub</h1>
+      <p>Unify paid campaigns, creative production performance, and enquiry revenue across Austria and Switzerland in one live client view.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label for="clientSel" style="font-weight:600; font-size:13px;">Client Account:</label>
+      <select id="clientSel"></select>
+      <span class="badge" id="regionBadge"></span>
+    </div>
+    <div class="controls-row">
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <button class="btn primary" id="btnCopy">Copy Client Summary</button>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="card"><div class="kpi-label">Monthly Ad Spend</div><div class="kpi-value" id="k0"></div><div class="kpi-sub up" id="ks0"></div></div>
+    <div class="card"><div class="kpi-label">Attributed Revenue</div><div class="kpi-value" id="k1"></div><div class="kpi-sub" id="ks1"></div></div>
+    <div class="card"><div class="kpi-label">Qualified Enquiries</div><div class="kpi-value" id="k2"></div><div class="kpi-sub up" id="ks2"></div></div>
+    <div class="card"><div class="kpi-label">Blended ROAS</div><div class="kpi-value" id="k3"></div><div class="kpi-sub" id="ks3"></div></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Performance Breakdown <span class="badge ok">Live EUR View</span></h2>
+      <table>
+        <thead><tr><th>Channel / Creative</th><th class="num">Spend</th><th class="num">Enquiries</th><th class="num">Revenue</th><th class="num">ROAS</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Plain-English Client Summary</h2>
+      <div class="summary-box" id="sumBox"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>ad.boutique</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const CLIENTS = [{"name":"AlpenHome Shop (AT/DE)","region":"Vienna · E-Commerce","kpis":["€18,400","€96,200","412","5.23×"],"kpiSubs":["+6% vs prior mo","+14% MoM","€44.66 / enquiry","Target ≥ 4.5×"],"rows":[["Meta Reels (UGC Batch 04)","€7,200","168","€41,800","5.81×"],["Google Shopping & PMax","€6,400","149","€36,900","5.77×"],["Google Search (Non-Brand)","€3,100","64","€12,400","4.00×"],["YouTube Retargeting","€1,700","31","€5,100","3.00×"]],"summary":"AlpenHome Shop — Monthly Summary (AT/DE)\n• Total Spend: €18,400 → €96,200 revenue (5.23× blended ROAS).\n• Top creative: Meta Reels UGC Batch 04 drove €41,800 at 5.81× ROAS.\n• Next step: Refresh 2 top-of-funnel video hooks before frequency crosses 3.2×."},{"name":"Helvetia B2B SaaS (AT/CH)","region":"Zurich & Vienna · Lead Gen","kpis":["€11,600","€68,500","94","5.91×"],"kpiSubs":["On budget","Pipeline value","€123 / SQL","28% SQL→Demo"],"rows":[["LinkedIn Lead Gen (DACH)","€5,200","38","€32,000","6.15×"],["Google Search (High Intent)","€4,100","39","€27,500","6.71×"],["Meta Retargeting Case Studies","€2,300","17","€9,000","3.91×"]],"summary":"Helvetia B2B SaaS — Monthly Summary (AT/CH)\n• Total Spend: €11,600 generated 94 qualified enquiries (€123 CPL) and €68,500 pipeline.\n• Google High-Intent Search led efficiency at 6.71× pipeline ratio.\n• Next step: Expand Swiss German ad copy variants on top 10 converting keywords."}];
+const HEADERS = ["Channel / Creative","Spend","Enquiries","Revenue","ROAS"];
+const sel = document.getElementById('clientSel');
+CLIENTS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.name; sel.appendChild(o); });
+let cur = CLIENTS[0];
+function render(idx) {
+  cur = CLIENTS[idx];
+  document.getElementById('regionBadge').textContent = cur.region;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('k' + i).textContent = cur.kpis[i];
+    document.getElementById('ks' + i).textContent = cur.kpiSubs[i];
+  }
+  document.getElementById('tblBody').innerHTML = cur.rows.map(r =>
+    '<tr><td><strong>' + r[0] + '</strong></td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num"><strong>' + r[4] + '</strong></td></tr>'
+  ).join('');
+  document.getElementById('sumBox').textContent = cur.summary;
+}
+sel.addEventListener('change', e => render(+e.target.value));
+document.getElementById('btnCopy').addEventListener('click', () => copyText(cur.summary, 'Client summary copied'));
+document.getElementById('btnCsv').addEventListener('click', () => downloadCsv('ad-boutique-report.csv', [HEADERS, ...cur.rows]));
+render(0);
+</script>
+</body>
+</html>

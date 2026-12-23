@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4-Week Fixed-Price Software & Automation Quote Builder — Interactive Demo for FastIA</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #dc2626; --accent-soft: #fef2f2; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">FI</div>
+    <span>FastIA</span>
+    <span class="badge accent">Madrid · ~4-Week Custom Software</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>4-Week Fixed-Price Software & Automation Quote Builder</h1>
+      <p>Qualify incoming Spanish SME software enquiries into fixed-price builds with €0 recurring license fees and a clear 4-week delivery plan.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>Configure Scope &amp; Deliverables</h2>
+      <div id="modList"></div>
+      <div class="field" style="margin-top:16px;">
+        <label>Automated Internal Workflows <span id="sVal"></span></label>
+        <input type="range" id="sRange" min="1" max="8" step="1" value="3">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Instant EUR Scope Estimate <span class="badge ok">€0 Monthly Fees</span></h2>
+      <div class="kpi-label">Estimated Fixed Investment</div>
+      <div class="kpi-value" id="estPrice"></div>
+      <div class="kpi-sub" id="estTime" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="estSummary"></div>
+      <button class="btn primary" id="btnCopy" style="width:100%; margin-top:12px;">Copy Fixed-Price Quote</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>FastIA</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const MODS = [{"name":"Core Custom Web Application & User Roles","desc":"Tailored internal operations app built around your exact process","price":5800,"days":7,"on":true},{"name":"AI Document / Invoice & Email Triage Module","desc":"Automatic extraction and structured routing into your database","price":3200,"days":4,"on":true},{"name":"CRM / ERP / WhatsApp & Email Connectors","desc":"Two-way sync eliminating duplicate manual data entry","price":2400,"days":3,"on":true},{"name":"Client Portal & Automated EUR PDF Quotes","desc":"Self-service client status view and instant document export","price":2600,"days":3,"on":false},{"name":"Legacy Excel / Database Migration","desc":"Clean import and validation of historical records","price":1400,"days":2,"on":false}];
+let lastTxt = '';
+function render() {
+  const units = +document.getElementById('sRange').value;
+  document.getElementById('sVal').textContent = units + ' workflow(s)';
+  let price = units * 850;
+  let days = units * 1;
+  const chosen = [];
+  MODS.forEach(m => { if (m.on) { price += m.price; days += m.days; chosen.push(m.name + ' (' + fmtEur(m.price) + ')'); } });
+  const weeks = Math.max(1, Math.ceil(days / 5));
+  document.getElementById('estPrice').textContent = fmtEur(price);
+  document.getElementById('estTime').textContent = 'Est. delivery: ~' + weeks + ' week(s) (' + Math.round(days) + ' working days) · 100% client-owned code · €0 monthly SaaS fees · Delivered in ~4 weeks.';
+  lastTxt = 'FastIA — Scope Estimate\n' +
+    'Fixed Estimate: ' + fmtEur(price) + ' (excl. VAT)\n' +
+    'Timeline: ~' + weeks + ' week(s)\n' +
+    'Automated Internal Workflows: ' + units + ' workflow(s)\n' +
+    'Included Modules:\n- ' + (chosen.length ? chosen.join('\n- ') : 'Base configuration') +
+    '\n\nNote: 100% client-owned code · €0 monthly SaaS fees · Delivered in ~4 weeks.';
+  document.getElementById('estSummary').textContent = lastTxt;
+  document.getElementById('modList').innerHTML = MODS.map((m, i) =>
+    '<div class="toggle-item ' + (m.on ? 'active' : '') + '" data-i="' + i + '">' +
+    '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:var(--muted);">' + m.desc + '</div></div>' +
+    '<div style="text-align:right;white-space:nowrap;"><strong>' + fmtEur(m.price) + '</strong><div style="font-size:11.5px;color:var(--muted);">' + m.days + 'd</div></div>' +
+    '</div>'
+  ).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.addEventListener('click', () => { const i = +el.dataset.i; MODS[i].on = !MODS[i].on; render(); });
+  });
+}
+document.getElementById('sRange').addEventListener('input', render);
+document.getElementById('btnCopy').addEventListener('click', () => copyText(lastTxt, 'Quote summary copied'));
+render();
+</script>
+</body>
+</html>

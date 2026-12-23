@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local SEO, GA4 & Paid Media Client Performance Hub — Interactive Demo for Digital Inside</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #ea580c; --accent-soft: #fff7ed; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">DI</div>
+    <span>Digital Inside</span>
+    <span class="badge accent">Utrecht · SEO, GA4 & Paid</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Local SEO, GA4 & Paid Media Client Performance Hub</h1>
+      <p>Combine Google Business Profile local actions, GA4 conversions, SEO growth, and Paid Search into one clear monthly report for Dutch SME clients.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label for="clientSel" style="font-weight:600; font-size:13px;">Client Account:</label>
+      <select id="clientSel"></select>
+      <span class="badge" id="regionBadge"></span>
+    </div>
+    <div class="controls-row">
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <button class="btn primary" id="btnCopy">Copy Client Summary</button>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="card"><div class="kpi-label">Total GA4 Leads</div><div class="kpi-value" id="k0"></div><div class="kpi-sub up" id="ks0"></div></div>
+    <div class="card"><div class="kpi-label">Avg. Cost / Lead</div><div class="kpi-value" id="k1"></div><div class="kpi-sub" id="ks1"></div></div>
+    <div class="card"><div class="kpi-label">Local GBP Actions</div><div class="kpi-value" id="k2"></div><div class="kpi-sub up" id="ks2"></div></div>
+    <div class="card"><div class="kpi-label">Attributed Value</div><div class="kpi-value" id="k3"></div><div class="kpi-sub" id="ks3"></div></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Performance Breakdown <span class="badge ok">Live EUR View</span></h2>
+      <table>
+        <thead><tr><th>Channel (GA4 Linked)</th><th class="num">Sessions</th><th class="num">Conversions</th><th class="num">Cost / Lead</th><th class="num">Est. Value</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Plain-English Client Summary</h2>
+      <div class="summary-box" id="sumBox"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Digital Inside</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const CLIENTS = [{"name":"Utrecht Kliniek & Zorg","region":"Utrecht · Local Services","kpis":["318","€19.40","1,420","€54,060"],"kpiSubs":["+24% MoM","-€4.10 vs Q3","Calls + Directions","€170 avg value"],"rows":[["Google Business Profile (GA4)","4,820","114","€0.00","€19,380"],["Organic SEO (Non-Brand)","6,940","98","€0.00","€16,660"],["Google Ads Search (Local)","3,110","82","€46.30","€13,940"],["Meta Local Awareness","2,450","24","€98.75","€4,080"]],"summary":"Utrecht Kliniek & Zorg — Monthly GA4 & Local SEO Update\n• Total qualified leads reached 318 (+24% MoM) at €19.40 blended CPL.\n• Linking Google Business Profile directly to GA4 attributed 114 leads (€19,380 value) that were previously uncounted.\n• Next step: Add 4 new local service landing pages for surrounding Randstad municipalities."},{"name":"Domstad B2B Techniek BV","region":"Netherlands · B2B Lead Gen","kpis":["146","€38.90","510","€87,600"],"kpiSubs":["+16% QoQ","Below €45 target","GBP + Organic","€600 avg deal"],"rows":[["Organic SEO (Technical)","5,320","64","€0.00","€38,400"],["Google Ads B2B Search","2,890","59","€72.00","€35,400"],["Google Business Profile","1,640","23","€0.00","€13,800"]],"summary":"Domstad B2B Techniek BV — Monthly Performance Update\n• 146 qualified B2B enquiries generated (€87,600 est. pipeline) at €38.90 blended CPL.\n• Technical SEO now drives 44% of total lead volume with zero media spend.\n• Next step: Expand high-intent Dutch B2B comparison content for Q1."}];
+const HEADERS = ["Channel (GA4 Linked)","Sessions","Conversions","Cost / Lead","Est. Value"];
+const sel = document.getElementById('clientSel');
+CLIENTS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.name; sel.appendChild(o); });
+let cur = CLIENTS[0];
+function render(idx) {
+  cur = CLIENTS[idx];
+  document.getElementById('regionBadge').textContent = cur.region;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('k' + i).textContent = cur.kpis[i];
+    document.getElementById('ks' + i).textContent = cur.kpiSubs[i];
+  }
+  document.getElementById('tblBody').innerHTML = cur.rows.map(r =>
+    '<tr><td><strong>' + r[0] + '</strong></td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num"><strong>' + r[4] + '</strong></td></tr>'
+  ).join('');
+  document.getElementById('sumBox').textContent = cur.summary;
+}
+sel.addEventListener('change', e => render(+e.target.value));
+document.getElementById('btnCopy').addEventListener('click', () => copyText(cur.summary, 'Client summary copied'));
+document.getElementById('btnCsv').addEventListener('click', () => downloadCsv('digital-inside-report.csv', [HEADERS, ...cur.rows]));
+render(0);
+</script>
+</body>
+</html>

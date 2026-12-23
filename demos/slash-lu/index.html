@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SME Operations & AI Automation ROI Estimator — Interactive Demo for Slash</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #0f172a; --accent-soft: #f1f5f9; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">SL</div>
+    <span>Slash</span>
+    <span class="badge accent">Luxembourg · SME Automation & AI</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>SME Operations & AI Automation ROI Estimator</h1>
+      <p>Help Luxembourg SME leaders quantify annual EUR labor savings and payback timelines before building custom web apps or AI workflow automations.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>Select Workflows to Automate</h2>
+      <div id="slMods"></div>
+      <div class="field" style="margin-top:14px;">
+        <label>Fully-Loaded Hourly Team Cost (€/h) <span id="vRate"></span></label>
+        <input type="range" id="rRate" min="35" max="110" step="5" value="60">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Annual EUR Savings &amp; Payback <span class="badge ok" id="slPayback"></span></h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><div class="kpi-label">Annual Labor Saved</div><div class="kpi-value" id="kSave"></div></div>
+        <div><div class="kpi-label">Est. Build Cost</div><div class="kpi-value" id="kBuild"></div></div>
+      </div>
+      <div class="summary-box" id="slSum"></div>
+      <button class="btn primary" id="btnSlCopy" style="width:100%; margin-top:12px;">Copy Automation ROI Brief</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Slash</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const WF = [
+  { name: "Automated Customer Follow-Up & CRM Updates", hrsWk: 6, build: 2800, on: true },
+  { name: "Quote-to-Invoice & Document Generation (EUR)", hrsWk: 5, build: 3200, on: true },
+  { name: "Internal Company Memory & AI Knowledge Search", hrsWk: 4, build: 2600, on: true },
+  { name: "Inbound Lead Qualification & Routing", hrsWk: 3.5, build: 2200, on: false },
+  { name: "Weekly Management & Operations Reporting", hrsWk: 3, build: 1900, on: false }
+];
+let slTxt = '';
+function render() {
+  const rate = +document.getElementById('rRate').value;
+  document.getElementById('vRate').textContent = fmtEur(rate) + '/h';
+  let hrsWk = 0, build = 0;
+  const active = [];
+  WF.forEach(w => { if (w.on) { hrsWk += w.hrsWk; build += w.build; active.push(w.name + ' (' + w.hrsWk + 'h/wk)'); } });
+  const annSave = hrsWk * 48 * rate;
+  const paybackWks = annSave > 0 ? Math.max(1, Math.round((build / annSave) * 48)) : 0;
+  document.getElementById('kSave').textContent = fmtEur(annSave) + '/yr';
+  document.getElementById('kBuild').textContent = fmtEur(build);
+  document.getElementById('slPayback').textContent = paybackWks ? 'Payback: ~' + paybackWks + ' wks' : 'Select workflows';
+  slTxt = 'Slash Luxembourg — SME Automation ROI Brief\n' +
+    'Team Time Reclaimed: ' + hrsWk.toFixed(1) + ' hours/week (' + Math.round(hrsWk * 48) + ' hours/year)\n' +
+    'Annual EUR Savings (at ' + fmtEur(rate) + '/h): ' + fmtEur(annSave) + '/year\n' +
+    'Estimated One-Off Build: ' + fmtEur(build) + ' (Payback in ~' + paybackWks + ' weeks)\n\nSelected Automations:\n- ' +
+    (active.length ? active.join('\n- ') : 'None');
+  document.getElementById('slSum').textContent = slTxt;
+  document.getElementById('slMods').innerHTML = WF.map((w, i) =>
+    '<div class="toggle-item ' + (w.on ? 'active' : '') + '" data-i="' + i + '">' +
+    '<div><strong>' + w.name + '</strong><div style="font-size:12px;color:var(--muted);">Saves ~' + w.hrsWk + ' h/week</div></div>' +
+    '<div style="text-align:right;white-space:nowrap;"><strong>' + fmtEur(w.build) + '</strong></div>' +
+    '</div>'
+  ).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.addEventListener('click', () => { WF[+el.dataset.i].on = !WF[+el.dataset.i].on; render(); });
+  });
+}
+document.getElementById('rRate').addEventListener('input', render);
+document.getElementById('btnSlCopy').addEventListener('click', () => copyText(slTxt, 'ROI brief copied'));
+render();
+</script>
+</body>
+</html>

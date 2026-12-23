@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gastro & Office Wholesale Coffee Reorder Portal — Interactive Demo for Röststätte Berlin</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #92400e; --accent-soft: #fffbeb; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">RB</div>
+    <span>Röststätte Berlin</span>
+    <span class="badge accent">Berlin · Gastro & B2B Coffee</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Gastro & Office Wholesale Coffee Reorder Portal</h1>
+      <p>Let café, hotel, and office partners submit weekly roast orders, apply automatic volume tiers, and review Net-14/Net-30 invoices without email back-and-forth.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>B2B Order Builder</h2>
+      <table>
+        <thead><tr><th>Product</th><th>Spec</th><th class="num">Unit Price</th><th class="num">Qty (kg)</th></tr></thead>
+        <tbody id="wsItems"></tbody>
+      </table>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="field"><label>Fulfillment</label>
+          <select id="wsFulfill" style="width:100%;">
+            <option value="0">Berlin Local Roastery Delivery (Tue/Thu) — Free</option><option value="14">DHL Business DE Courier (Next Roast Batch) — €14</option><option value="0">Ackerstraße Roastery Pickup — Free</option>
+          </select>
+        </div>
+        <div class="field"><label>Payment Terms</label>
+          <select id="wsTerms" style="width:100%;">
+            <option value="Net 30">Net 30 Invoice (Approved B2B Account)</option>
+            <option value="Net 14">Net 14 Invoice</option>
+            <option value="SEPA Instant">Prepaid SEPA Transfer</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Order &amp; Volume Tier <span class="badge ok" id="wsTier"></span></h2>
+      <div class="kpi-label">Order Total (Excl. VAT)</div>
+      <div class="kpi-value" id="wsTotal"></div>
+      <div class="kpi-sub" id="wsSub" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="wsSum"></div>
+      <button class="btn primary" id="btnWsCopy" style="width:100%; margin-top:12px;">Copy Wholesale Order Confirmation</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Recent B2B Account Invoices</h2>
+    <table>
+      <thead><tr><th>Invoice #</th><th>Order Date</th><th>Due Date</th><th class="num">Volume</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><strong>RE-2026-1842</strong></td><td>16 Dec 2026</td><td>15 Jan 2027</td><td class="num">32 kg</td><td class="num">€684.20</td><td><span class="badge accent">Open · Net 30</span></td></tr><tr><td><strong>RE-2026-1790</strong></td><td>02 Dec 2026</td><td>01 Jan 2027</td><td class="num">28 kg</td><td class="num">€598.60</td><td><span class="badge warn">Due in 9 days</span></td></tr><tr><td><strong>RE-2026-1715</strong></td><td>18 Nov 2026</td><td>18 Dec 2026</td><td class="num">30 kg</td><td class="num">€641.40</td><td><span class="badge ok">Paid</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Röststätte Berlin</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const ITEMS = [{"name":"Berlin House Espresso Blend","spec":"Whole Bean · 1 kg","price":21.5,"qty":14},{"name":"Single Origin Ethiopia Filter","spec":"Whole Bean · 1 kg","price":25,"qty":6},{"name":"Brazil Fazenda Specialty Espresso","spec":"Whole Bean · 1 kg","price":22.8,"qty":8},{"name":"Swiss Water Decaf Espresso","spec":"Whole Bean · 1 kg","price":23.4,"qty":2}];
+let orderTxt = '';
+function render() {
+  let subtotal = 0, totalQty = 0;
+  const lines = [];
+  ITEMS.forEach(it => {
+    if (it.qty > 0) {
+      subtotal += it.qty * it.price;
+      totalQty += it.qty;
+      lines.push(it.qty + ' kg × ' + it.name + ' (' + fmtEur(it.price, 2) + ')');
+    }
+  });
+  const discRate = totalQty >= 25 ? 0.08 : 0;
+  const discount = subtotal * discRate;
+  const ship = +document.getElementById('wsFulfill').value;
+  const terms = document.getElementById('wsTerms').value;
+  const total = subtotal - discount + ship;
+  document.getElementById('wsTier').textContent = discRate > 0 ? '8% Volume Tier Active' : 'Standard Tier (25+ kg for 8% off)';
+  document.getElementById('wsTotal').textContent = fmtEur(total, 2);
+  document.getElementById('wsSub').textContent = totalQty + ' kg · Discount: -' + fmtEur(discount, 2) + ' · Shipping: ' + fmtEur(ship, 2);
+  orderTxt = 'Röststätte Berlin — B2B Reorder Summary\n' +
+    (lines.length ? lines.join('\n') : 'No items selected') +
+    '\n\nSubtotal: ' + fmtEur(subtotal, 2) +
+    '\nVolume Discount: -' + fmtEur(discount, 2) +
+    '\nDelivery: ' + fmtEur(ship, 2) +
+    '\nTotal (excl. VAT): ' + fmtEur(total, 2) +
+    '\nTerms: ' + terms;
+  document.getElementById('wsSum').textContent = orderTxt;
+}
+function mountTable() {
+  document.getElementById('wsItems').innerHTML = ITEMS.map((it, i) =>
+    '<tr><td><strong>' + it.name + '</strong></td><td>' + it.spec + '</td><td class="num">' + fmtEur(it.price, 2) + '</td><td class="num"><input type="number" min="0" max="500" value="' + it.qty + '" data-i="' + i + '" style="width:74px;text-align:right;"></td></tr>'
+  ).join('');
+  document.querySelectorAll('#wsItems input').forEach(inp => {
+    inp.addEventListener('input', e => { ITEMS[+e.target.dataset.i].qty = Math.max(0, +e.target.value || 0); render(); });
+  });
+}
+document.getElementById('wsFulfill').addEventListener('change', render);
+document.getElementById('wsTerms').addEventListener('change', render);
+document.getElementById('btnWsCopy').addEventListener('click', () => copyText(orderTxt, 'Order confirmation copied'));
+mountTable();
+render();
+</script>
+</body>
+</html>

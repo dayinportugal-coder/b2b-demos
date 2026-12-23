@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Redesign & Digital Project Scope Estimator — Interactive Demo for Digital Cover</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #2563eb; --accent-soft: #eff6ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">DC</div>
+    <span>Digital Cover</span>
+    <span class="badge accent">Lyon & Paris · Digital Agency</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Web Redesign & Digital Project Scope Estimator</h1>
+      <p>Standardize Lyon & Paris inbound web redesign quotes with modular UX/UI, CMS, multilingual FR/EN, and SEO migration pricing in EUR.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>Configure Scope &amp; Deliverables</h2>
+      <div id="modList"></div>
+      <div class="field" style="margin-top:16px;">
+        <label>Custom Page Templates / Key Layouts <span id="sVal"></span></label>
+        <input type="range" id="sRange" min="4" max="24" step="1" value="10">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Instant EUR Scope Estimate <span class="badge ok">Structured Devis</span></h2>
+      <div class="kpi-label">Estimated Fixed Investment</div>
+      <div class="kpi-value" id="estPrice"></div>
+      <div class="kpi-sub" id="estTime" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="estSummary"></div>
+      <button class="btn primary" id="btnCopy" style="width:100%; margin-top:12px;">Copy Project Devis Summary</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Digital Cover</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const MODS = [{"name":"UX Architecture, Wireframes & Brand UI Kit","desc":"Design system, interactive Figma prototypes, mobile breakpoints","price":5200,"days":6,"on":true},{"name":"Custom CMS / Headless Front-End Build","desc":"High-speed component library, easy editorial publishing","price":6800,"days":8,"on":true},{"name":"SEO Migration, 301 Redirects & Performance Tuning","desc":"Preserve rankings, Core Web Vitals ≥ 95, structured metadata","price":2400,"days":3,"on":true},{"name":"Multilingual FR / EN Architecture","desc":"Hreflang routing, translated UI strings, regional SEO setup","price":2100,"days":3,"on":false},{"name":"CRM Lead Routing & Analytics Tagging","desc":"HubSpot/Pipedrive forms, consent-compliant GA4 events","price":1600,"days":2,"on":false}];
+let lastTxt = '';
+function render() {
+  const units = +document.getElementById('sRange').value;
+  document.getElementById('sVal').textContent = units + ' template(s)';
+  let price = units * 550;
+  let days = units * 0.6;
+  const chosen = [];
+  MODS.forEach(m => { if (m.on) { price += m.price; days += m.days; chosen.push(m.name + ' (' + fmtEur(m.price) + ')'); } });
+  const weeks = Math.max(1, Math.ceil(days / 5));
+  document.getElementById('estPrice').textContent = fmtEur(price);
+  document.getElementById('estTime').textContent = 'Est. delivery: ~' + weeks + ' week(s) (' + Math.round(days) + ' working days) · Includes responsive QA, WCAG accessibility pass & staging review.';
+  lastTxt = 'Digital Cover — Scope Estimate\n' +
+    'Fixed Estimate: ' + fmtEur(price) + ' (excl. VAT)\n' +
+    'Timeline: ~' + weeks + ' week(s)\n' +
+    'Custom Page Templates / Key Layouts: ' + units + ' template(s)\n' +
+    'Included Modules:\n- ' + (chosen.length ? chosen.join('\n- ') : 'Base configuration') +
+    '\n\nNote: Includes responsive QA, WCAG accessibility pass & staging review.';
+  document.getElementById('estSummary').textContent = lastTxt;
+  document.getElementById('modList').innerHTML = MODS.map((m, i) =>
+    '<div class="toggle-item ' + (m.on ? 'active' : '') + '" data-i="' + i + '">' +
+    '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:var(--muted);">' + m.desc + '</div></div>' +
+    '<div style="text-align:right;white-space:nowrap;"><strong>' + fmtEur(m.price) + '</strong><div style="font-size:11.5px;color:var(--muted);">' + m.days + 'd</div></div>' +
+    '</div>'
+  ).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.addEventListener('click', () => { const i = +el.dataset.i; MODS[i].on = !MODS[i].on; render(); });
+  });
+}
+document.getElementById('sRange').addEventListener('input', render);
+document.getElementById('btnCopy').addEventListener('click', () => copyText(lastTxt, 'Quote summary copied'));
+render();
+</script>
+</body>
+</html>

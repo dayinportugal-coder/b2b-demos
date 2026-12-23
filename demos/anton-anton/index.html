@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4-Language SEO, GEO & AEO Visibility Tracker — Interactive Demo for Anton Anton</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #1e293b; --accent-soft: #f1f5f9; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">AA</div>
+    <span>Anton Anton</span>
+    <span class="badge accent">France · 4-Language SEO, GEO & AEO</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>4-Language SEO, GEO & AEO Visibility Tracker</h1>
+      <p>Track Google Organic, ChatGPT/Perplexity/Gemini brand citations, and EUR organic traffic value across French, English, German, and Spanish markets in one client dashboard.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label for="clientSel" style="font-weight:600; font-size:13px;">Client Account:</label>
+      <select id="clientSel"></select>
+      <span class="badge" id="regionBadge"></span>
+    </div>
+    <div class="controls-row">
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <button class="btn primary" id="btnCopy">Copy Client Summary</button>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="card"><div class="kpi-label">Est. Organic Value</div><div class="kpi-value" id="k0"></div><div class="kpi-sub up" id="ks0"></div></div>
+    <div class="card"><div class="kpi-label">Avg. AI Citation Rate</div><div class="kpi-value" id="k1"></div><div class="kpi-sub" id="ks1"></div></div>
+    <div class="card"><div class="kpi-label">Top-3 Keywords</div><div class="kpi-value" id="k2"></div><div class="kpi-sub up" id="ks2"></div></div>
+    <div class="card"><div class="kpi-label">Markets Active</div><div class="kpi-value" id="k3"></div><div class="kpi-sub" id="ks3"></div></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Performance Breakdown <span class="badge ok">Live EUR View</span></h2>
+      <table>
+        <thead><tr><th>Language Market</th><th class="num">Organic Visits</th><th class="num">AI Citations</th><th class="num">Top-3 Terms</th><th class="num">Est. Value</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Plain-English Client Summary</h2>
+      <div class="summary-box" id="sumBox"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Anton Anton</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const CLIENTS = [{"name":"MecanoTech Industrial (EU)","region":"Industrial B2B · FR/EN/DE/ES","kpis":["€48,900","34.5%","186","4 Markets"],"kpiSubs":["Monthly equiv. CPC","+9.8 pts vs Q3","+27 this month","FR · EN · DE · ES"],"rows":[["French (FR / BE / CH)","14,200","42%","74","€19,400"],["English (EU / Global)","9,850","36%","49","€14,100"],["German (DACH)","6,420","31%","38","€10,200"],["Spanish (ES)","3,890","29%","25","€5,200"]],"summary":"MecanoTech Industrial — 4-Language SEO & GEO Monthly Brief\n• Total monthly organic traffic value reached €48,900 across FR, EN, DE, and ES.\n• French market leads AI search citations at 42%; German B2B specs pages gained +11 Top-3 terms.\n• Next step: Localize 6 high-margin industrial product guides into DE and ES with structured FAQ schema."},{"name":"Veloce SaaS Europe","region":"B2B Software · FR/EN/DE/ES","kpis":["€36,400","41.2%","142","4 Markets"],"kpiSubs":["+21% QoQ","ChatGPT & AIO","+19 new terms","Full hreflang OK"],"rows":[["French (FR)","11,100","48%","61","€15,800"],["English (IE / NL / EU)","8,900","44%","43","€12,200"],["German (DE / AT)","4,120","37%","22","€5,300"],["Spanish (ES)","2,640","36%","16","€3,100"]],"summary":"Veloce SaaS Europe — Multilingual Visibility Brief\n• €36,400/mo equivalent organic value (+21% QoQ) with 41.2% average AI answer share.\n• Zero hreflang errors across all 4 language folders.\n• Next step: Launch French & German comparison hubs targeting commercial-intent AEO queries."}];
+const HEADERS = ["Language Market","Organic Visits","AI Citations","Top-3 Terms","Est. Value"];
+const sel = document.getElementById('clientSel');
+CLIENTS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.name; sel.appendChild(o); });
+let cur = CLIENTS[0];
+function render(idx) {
+  cur = CLIENTS[idx];
+  document.getElementById('regionBadge').textContent = cur.region;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('k' + i).textContent = cur.kpis[i];
+    document.getElementById('ks' + i).textContent = cur.kpiSubs[i];
+  }
+  document.getElementById('tblBody').innerHTML = cur.rows.map(r =>
+    '<tr><td><strong>' + r[0] + '</strong></td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num"><strong>' + r[4] + '</strong></td></tr>'
+  ).join('');
+  document.getElementById('sumBox').textContent = cur.summary;
+}
+sel.addEventListener('change', e => render(+e.target.value));
+document.getElementById('btnCopy').addEventListener('click', () => copyText(cur.summary, 'Client summary copied'));
+document.getElementById('btnCsv').addEventListener('click', () => downloadCsv('anton-anton-report.csv', [HEADERS, ...cur.rows]));
+render(0);
+</script>
+</body>
+</html>

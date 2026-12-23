@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO, GEO (AI Search) & Paid Media Attribution Hub — Interactive Demo for Tulos Helsinki</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #1d4ed8; --accent-soft: #eff6ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">TH</div>
+    <span>Tulos Helsinki</span>
+    <span class="badge accent">Helsinki · SEO, GEO & Paid</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>SEO, GEO (AI Search) & Paid Media Attribution Hub</h1>
+      <p>Show Finnish and Nordic clients how Google SEO, AI answer citations (ChatGPT, Perplexity, AI Overviews), and server-side tracked ads turn into measurable EUR sales.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label for="clientSel" style="font-weight:600; font-size:13px;">Client Account:</label>
+      <select id="clientSel"></select>
+      <span class="badge" id="regionBadge"></span>
+    </div>
+    <div class="controls-row">
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <button class="btn primary" id="btnCopy">Copy Client Summary</button>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="card"><div class="kpi-label">Attributed Sales</div><div class="kpi-value" id="k0"></div><div class="kpi-sub up" id="ks0"></div></div>
+    <div class="card"><div class="kpi-label">AI Citation Share</div><div class="kpi-value" id="k1"></div><div class="kpi-sub" id="ks1"></div></div>
+    <div class="card"><div class="kpi-label">Organic + Paid Clicks</div><div class="kpi-value" id="k2"></div><div class="kpi-sub up" id="ks2"></div></div>
+    <div class="card"><div class="kpi-label">Server-Side Match</div><div class="kpi-value" id="k3"></div><div class="kpi-sub" id="ks3"></div></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Performance Breakdown <span class="badge ok">Live EUR View</span></h2>
+      <table>
+        <thead><tr><th>Visibility Channel</th><th class="num">Sessions / Mentions</th><th class="num">Leads</th><th class="num">Attributed Sales</th><th class="num">Share</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Plain-English Client Summary</h2>
+      <div class="summary-box" id="sumBox"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Tulos Helsinki</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const CLIENTS = [{"name":"NordicWork Gear Oy","region":"Finland · B2B & E-Com","kpis":["€142,800","38.4%","24,610","96.2%"],"kpiSubs":["+19% QoQ","+11.2 pts vs Q3","+14% organic","Server-side GA4"],"rows":[["Google Organic SEO","12,480","218","€61,400","43.0%"],["AI Search / GEO (ChatGPT & AIO)","3,120","74","€24,900","17.4%"],["Paid Search (Google Ads)","6,840","162","€44,200","31.0%"],["YouTube SEO & Video","2,170","38","€12,300","8.6%"]],"summary":"NordicWork Gear Oy — Monthly Findability & Sales Brief\n• Total attributed sales: €142,800 (+19% QoQ) with 96.2% server-side tracking accuracy.\n• GEO / AI Search now accounts for 17.4% of attributed revenue (€24,900), up 11.2 pts.\n• Next step: Publish structured comparison pages for 8 high-intent Finnish B2B queries."},{"name":"Kallio Cloud Solutions","region":"Helsinki · B2B SaaS","kpis":["€88,400","44.0%","9,420","94.8%"],"kpiSubs":["Qualified pipeline","#1 in 14 AI prompts","+22% non-brand","CRM synced"],"rows":[["Google Organic SEO","4,910","68","€38,200","43.2%"],["AI Search / GEO Citations","1,850","34","€21,600","24.4%"],["Paid Search & AI Search Ads","2,660","51","€28,600","32.4%"]],"summary":"Kallio Cloud Solutions — Monthly Findability Brief\n• €88,400 in qualified B2B pipeline tracked directly to CRM.\n• Brand now appears #1 in 14 core Nordic AI search prompts.\n• Next step: Shift 15% of broad paid spend to high-converting exact-match terms."}];
+const HEADERS = ["Visibility Channel","Sessions / Mentions","Leads","Attributed Sales","Share"];
+const sel = document.getElementById('clientSel');
+CLIENTS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.name; sel.appendChild(o); });
+let cur = CLIENTS[0];
+function render(idx) {
+  cur = CLIENTS[idx];
+  document.getElementById('regionBadge').textContent = cur.region;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('k' + i).textContent = cur.kpis[i];
+    document.getElementById('ks' + i).textContent = cur.kpiSubs[i];
+  }
+  document.getElementById('tblBody').innerHTML = cur.rows.map(r =>
+    '<tr><td><strong>' + r[0] + '</strong></td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num"><strong>' + r[4] + '</strong></td></tr>'
+  ).join('');
+  document.getElementById('sumBox').textContent = cur.summary;
+}
+sel.addEventListener('change', e => render(+e.target.value));
+document.getElementById('btnCopy').addEventListener('click', () => copyText(cur.summary, 'Client summary copied'));
+document.getElementById('btnCsv').addEventListener('click', () => downloadCsv('tulos-helsinki-report.csv', [HEADERS, ...cur.rows]));
+render(0);
+</script>
+</body>
+</html>

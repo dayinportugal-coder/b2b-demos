@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Software & SaaS Milestone Delivery Portal — Interactive Demo for Q2BSTUDIO</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #0369a1; --accent-soft: #f0f9ff; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">Q2</div>
+    <span>Q2BSTUDIO</span>
+    <span class="badge accent">Barcelona · Software & SaaS</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Custom Software & SaaS Milestone Delivery Portal</h1>
+      <p>Give corporate and SME clients one browser view of sprint milestones, EUR budget burn, and deliverable sign-offs without weekly status-deck assembly.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="controls-row">
+      <label for="projSel" style="font-weight:600; font-size:13px;">Client Project:</label>
+      <select id="projSel"></select>
+      <span class="badge accent" id="projStack"></span>
+    </div>
+    <button class="btn primary" id="btnCopy">Copy Sprint Status Update</button>
+  </div>
+  <div class="grid-4">
+    <div class="card"><div class="kpi-label">Contract Budget</div><div class="kpi-value" id="k0"></div><div class="kpi-sub" id="ks0"></div></div>
+    <div class="card"><div class="kpi-label">Budget Used</div><div class="kpi-value" id="k1"></div><div class="kpi-sub up" id="ks1"></div></div>
+    <div class="card"><div class="kpi-label">Milestones Signed Off</div><div class="kpi-value" id="k2"></div><div class="kpi-sub" id="ks2"></div></div>
+    <div class="card"><div class="kpi-label">Target Go-Live</div><div class="kpi-value" id="k3"></div><div class="kpi-sub up" id="ks3"></div></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <h2>Milestone Checklist (Click to Toggle Sign-Off)</h2>
+      <div id="msList"></div>
+    </div>
+    <div class="card">
+      <h2>Client Email Status Block</h2>
+      <div class="summary-box" id="msSum"></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Q2BSTUDIO</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const PROJECTS = [
+  {
+    name: "IberiaLogix B2B Customer Intranet", stack: "React · Node · PostgreSQL",
+    budget: 34000, used: 22100, goLive: "29 Jan 2027",
+    milestones: [
+      { name: "M1: Architecture, Auth & ERP Schema", eur: 7500, done: true },
+      { name: "M2: Order & Shipment Tracking Portal", eur: 9200, done: true },
+      { name: "M3: Automated PDF Invoicing & CSV Export", eur: 5400, done: true },
+      { name: "M4: Role Permissions & Client UAT", eur: 6400, done: false },
+      { name: "M5: Production Cutover & Handover", eur: 5500, done: false }
+    ]
+  },
+  {
+    name: "MedClinic PWA & Appointment SaaS", stack: "PWA · TypeScript · Real-Time API",
+    budget: 26500, used: 14800, goLive: "19 Feb 2027",
+    milestones: [
+      { name: "M1: Core Booking Engine & Calendar Sync", eur: 8000, done: true },
+      { name: "M2: Patient PWA & SMS/Email Reminders", eur: 6800, done: true },
+      { name: "M3: Billing Dashboard (EUR) & Exports", eur: 6200, done: false },
+      { name: "M4: Security Audit & Production Launch", eur: 5500, done: false }
+    ]
+  }
+];
+const sel = document.getElementById('projSel');
+PROJECTS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p.name; sel.appendChild(o); });
+let curIdx = 0, lastTxt = '';
+function render() {
+  const p = PROJECTS[curIdx];
+  const doneCount = p.milestones.filter(m => m.done).length;
+  const pct = Math.round((doneCount / p.milestones.length) * 100);
+  document.getElementById('projStack').textContent = p.stack;
+  document.getElementById('k0').textContent = fmtEur(p.budget);
+  document.getElementById('ks0').textContent = 'Fixed-scope milestones';
+  document.getElementById('k1').textContent = fmtEur(p.used);
+  document.getElementById('ks1').textContent = Math.round((p.used / p.budget) * 100) + '% of budget';
+  document.getElementById('k2').textContent = doneCount + ' / ' + p.milestones.length;
+  document.getElementById('ks2').textContent = pct + '% scope signed off';
+  document.getElementById('k3').textContent = p.goLive;
+  document.getElementById('ks3').textContent = 'On schedule';
+  document.getElementById('msList').innerHTML = p.milestones.map((m, i) =>
+    '<div class="toggle-item ' + (m.done ? 'active' : '') + '" data-i="' + i + '">' +
+    '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:var(--muted);">' + (m.done ? 'Signed off by client' : 'In progress / pending UAT') + '</div></div>' +
+    '<div style="text-align:right;"><strong>' + fmtEur(m.eur) + '</strong><div><span class="badge ' + (m.done ? 'ok' : 'warn') + '">' + (m.done ? 'Approved' : 'Open') + '</span></div></div>' +
+    '</div>'
+  ).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.addEventListener('click', () => { p.milestones[+el.dataset.i].done = !p.milestones[+el.dataset.i].done; render(); });
+  });
+  lastTxt = 'Q2BSTUDIO — Client Delivery Update (' + p.name + ')\n' +
+    'Progress: ' + doneCount + '/' + p.milestones.length + ' milestones signed off (' + pct + '%)\n' +
+    'Budget Used: ' + fmtEur(p.used) + ' / ' + fmtEur(p.budget) + '\n' +
+    'Target Go-Live: ' + p.goLive + '\n\nMilestones:\n' +
+    p.milestones.map(m => (m.done ? '[✓] ' : '[ ] ') + m.name + ' (' + fmtEur(m.eur) + ')').join('\n');
+  document.getElementById('msSum').textContent = lastTxt;
+}
+sel.addEventListener('change', e => { curIdx = +e.target.value; render(); });
+document.getElementById('btnCopy').addEventListener('click', () => copyText(lastTxt, 'Sprint update copied'));
+render();
+</script>
+</body>
+</html>

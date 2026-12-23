@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Azure Data & AI Engagement Scope Estimator — Interactive Demo for Pareto Software</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>:root { --accent: #0f766e; --accent-soft: #f0fdfa; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">PS</div>
+    <span>Pareto Software</span>
+    <span class="badge accent">Finland · Azure Data & AI</span>
+  </div>
+  <div class="controls-row">
+    <span class="badge">Interactive Demo · Sample EUR Data</span>
+    <a class="btn" href="../../index.html">All Demos</a>
+  </div>
+</header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Azure Data & AI Engagement Scope Estimator</h1>
+      <p>Turn early discovery calls into structured 80/20 delivery phases inside the client's own Microsoft Azure environment — with transparent EUR budgets and timelines.</p>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <h2>Configure Scope &amp; Deliverables</h2>
+      <div id="modList"></div>
+      <div class="field" style="margin-top:16px;">
+        <label>Source Systems / ERP Connectors <span id="sVal"></span></label>
+        <input type="range" id="sRange" min="1" max="6" step="1" value="2">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Instant EUR Scope Estimate <span class="badge ok">Client Azure Tenant</span></h2>
+      <div class="kpi-label">Estimated Fixed Investment</div>
+      <div class="kpi-value" id="estPrice"></div>
+      <div class="kpi-sub" id="estTime" style="margin-bottom:14px;"></div>
+      <div class="summary-box" id="estSummary"></div>
+      <button class="btn primary" id="btnCopy" style="width:100%; margin-top:12px;">Copy Azure Proposal Scope</button>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>Interactive prototype built for <strong>Pareto Software</strong> — uses illustrative sample data in EUR (€).</span>
+    <span>Prepared by <strong>Pedro Carvalho</strong> · <a href="mailto:dayinportugal@gmail.com">dayinportugal@gmail.com</a></span>
+  </footer>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function fmtEur(n, dec = 0) {
+  return '€' + Number(n).toLocaleString('en-IE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function copyText(text, label) {
+  navigator.clipboard?.writeText(text).then(() => showToast(label || 'Copied to clipboard')).catch(() => showToast('Copy ready'));
+}
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('CSV downloaded');
+}
+
+const MODS = [{"name":"Azure Data Foundation & Automated Pipelines","desc":"Fabric / Synapse ingestion, governed bronze-silver-gold tables","price":9500,"days":10,"on":true},{"name":"Custom AI Workflow / Document Intelligence Layer","desc":"Azure OpenAI private endpoint with citation & human review","price":7800,"days":8,"on":true},{"name":"Executive Power BI & Operational KPI Suite","desc":"Live margin, utilization, and demand dashboards","price":4600,"days":5,"on":true},{"name":"Internal Web App / Operator Portal","desc":"Role-based React/TypeScript interface on Azure App Service","price":6200,"days":7,"on":false},{"name":"Security, GDPR & Governance Handover Pack","desc":"RBAC, audit logs, runbooks, and team enablement","price":2900,"days":3,"on":false}];
+let lastTxt = '';
+function render() {
+  const units = +document.getElementById('sRange').value;
+  document.getElementById('sVal').textContent = units + ' connector(s)';
+  let price = units * 2400;
+  let days = units * 3;
+  const chosen = [];
+  MODS.forEach(m => { if (m.on) { price += m.price; days += m.days; chosen.push(m.name + ' (' + fmtEur(m.price) + ')'); } });
+  const weeks = Math.max(1, Math.ceil(days / 5));
+  document.getElementById('estPrice').textContent = fmtEur(price);
+  document.getElementById('estTime').textContent = 'Est. delivery: ~' + weeks + ' week(s) (' + Math.round(days) + ' working days) · Deployed inside client's Azure tenant with full IP ownership.';
+  lastTxt = 'Pareto Software — Scope Estimate\n' +
+    'Fixed Estimate: ' + fmtEur(price) + ' (excl. VAT)\n' +
+    'Timeline: ~' + weeks + ' week(s)\n' +
+    'Source Systems / ERP Connectors: ' + units + ' connector(s)\n' +
+    'Included Modules:\n- ' + (chosen.length ? chosen.join('\n- ') : 'Base configuration') +
+    '\n\nNote: Deployed inside client's Azure tenant with full IP ownership.';
+  document.getElementById('estSummary').textContent = lastTxt;
+  document.getElementById('modList').innerHTML = MODS.map((m, i) =>
+    '<div class="toggle-item ' + (m.on ? 'active' : '') + '" data-i="' + i + '">' +
+    '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:var(--muted);">' + m.desc + '</div></div>' +
+    '<div style="text-align:right;white-space:nowrap;"><strong>' + fmtEur(m.price) + '</strong><div style="font-size:11.5px;color:var(--muted);">' + m.days + 'd</div></div>' +
+    '</div>'
+  ).join('');
+  document.querySelectorAll('.toggle-item').forEach(el => {
+    el.addEventListener('click', () => { const i = +el.dataset.i; MODS[i].on = !MODS[i].on; render(); });
+  });
+}
+document.getElementById('sRange').addEventListener('input', render);
+document.getElementById('btnCopy').addEventListener('click', () => copyText(lastTxt, 'Quote summary copied'));
+render();
+</script>
+</body>
+</html>
